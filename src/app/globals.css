@@ -215,12 +215,13 @@ body {
     box-shadow: var(--shadow-rim);
   }
 
-  /* Hover and press: a soft light layer over anything clickable in a plate, or marked .ow-tap. */
-  .ow-plate :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [role="switch"], [data-ow-tap], summary):not([data-ow-hover="off"]),
+  /* Hover and press: a soft light layer over anything clickable in a plate, or marked .ow-tap.
+     Switches are left out: their ::after is the knob. */
+  .ow-plate :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [role="switch"], [data-ow-tap], summary):not([data-ow-hover="off"], .switch),
   .ow-tap {
     position: relative;
   }
-  .ow-plate :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [role="switch"], [data-ow-tap], summary):not([data-ow-hover="off"])::after,
+  .ow-plate :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [role="switch"], [data-ow-tap], summary):not([data-ow-hover="off"], .switch)::after,
   .ow-tap::after {
     content: "";
     position: absolute;
@@ -232,12 +233,12 @@ body {
     transition: opacity 0.16s ease;
   }
   @media (hover: hover) {
-    .ow-plate :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [role="switch"], [data-ow-tap], summary):not([data-ow-hover="off"], :disabled, [aria-disabled="true"]):hover::after,
+    .ow-plate :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [role="switch"], [data-ow-tap], summary):not([data-ow-hover="off"], .switch, :disabled, [aria-disabled="true"]):hover::after,
     .ow-tap:not(:disabled, [aria-disabled="true"]):hover::after {
       opacity: 0.08;
     }
   }
-  .ow-plate :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [role="switch"], [data-ow-tap], summary):not([data-ow-hover="off"], :disabled, [aria-disabled="true"]):active::after,
+  .ow-plate :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [role="switch"], [data-ow-tap], summary):not([data-ow-hover="off"], .switch, :disabled, [aria-disabled="true"]):active::after,
   .ow-tap:not(:disabled, [aria-disabled="true"]):active::after {
     opacity: 0.14;
   }

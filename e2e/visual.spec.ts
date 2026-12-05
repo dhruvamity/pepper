@@ -238,6 +238,25 @@ for (const theme of THEMES) {
         await staff.page.waitForTimeout(500);
         await capture(staff.page, theme, size, screen, true);
       }
+      // Queue rows without uploading anything, so later runs see the same library.
+      await staff.page.goto(origin + "/admin/upload");
+      await staff.page.getByRole("switch", { name: "Upload automatically after reading" }).uncheck();
+      await staff.page.locator('input[type="file"]').first().setInputFiles([
+        { name: "Queue Sample.wav", mimeType: "audio/wav", buffer: tone(523) },
+        { name: "Broken File.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("not audio") },
+      ]);
+      await expect(staff.page.getByRole("button", { name: "Upload", exact: true }).first()).toBeVisible();
+      await capture(staff.page, theme, size, "admin-upload-queue", true);
+      // In Salt the admin library lists Salt's catalogue, whose songs have no editable record.
+      if (theme === "pepper") {
+        await staff.page.goto(origin + "/admin/library");
+        await staff.page.getByRole("button", { name: /^Edit / }).first().click();
+        const editor = staff.page.getByRole("dialog", { name: "Edit track" });
+        await expect(editor.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+        await capture(staff.page, theme, size, "admin-edit");
+        await staff.page.keyboard.press("Escape");
+        await expect(editor).toBeHidden();
+      }
       expect(staff.errors).toEqual([]);
       await staff.context.close();
     });

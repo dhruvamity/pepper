@@ -4,6 +4,8 @@
  * in both server and client components.
  */
 import {
+  ArrowClockwiseIcon as PhRetry,
+  ArrowDownIcon as PhArrowDown,
   ArrowRightIcon as PhArrowRight,
   BellRingingIcon as PhBell,
   BookOpenIcon as PhBookOpen,
@@ -25,7 +27,10 @@ import {
   DotsSixVerticalIcon as PhGrip,
   DotsThreeIcon as PhDots,
   FireIcon as PhFire,
+  FunnelIcon as PhFunnel,
+  GaugeIcon as PhGauge,
   GearIcon as PhGear,
+  HardDrivesIcon as PhStorage,
   HeadphonesIcon as PhHeadphones,
   HeartIcon as PhHeart,
   HouseIcon as PhHouse,
@@ -58,6 +63,8 @@ import {
   SpeakerXIcon as PhSpeakerX,
   SquaresFourIcon as PhSquares,
   TrashIcon as PhTrash,
+  TrendDownIcon as PhTrendDown,
+  TrendUpIcon as PhTrendUp,
   UploadSimpleIcon as PhUpload,
   UserIcon as PhUser,
   UserPlusIcon as PhUserPlus,
@@ -102,6 +109,7 @@ export const VolumeIcon = ({ level, ...p }: P & { level: number }) => {
   return <Glyph size={24} aria-hidden="true" {...p} />;
 };
 
+export const ArrowDownIcon = make(PhArrowDown, "bold");
 export const ArrowRightIcon = make(PhArrowRight);
 export const BellIcon = make(PhBell, "fill");
 export const BookOpenIcon = make(PhBookOpen);
@@ -120,6 +128,12 @@ export const CopyIcon = make(PhCopy);
 export const CrownIcon = make(PhCrown, "fill");
 export const EditIcon = make(PhPencil);
 export const FireIcon = make(PhFire);
+export const FunnelIcon = make(PhFunnel, "fill");
+export const GaugeIcon = make(PhGauge, "fill");
+export const RetryIcon = make(PhRetry, "bold");
+export const StorageIcon = make(PhStorage, "fill");
+export const TrendDownIcon = make(PhTrendDown, "bold");
+export const TrendUpIcon = make(PhTrendUp, "bold");
 export const GridIcon = make(PhSquares);
 export const GripIcon = make(PhGrip, "bold");
 export const HeadphonesIcon = make(PhHeadphones);

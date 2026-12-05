@@ -16,14 +16,10 @@ const PALETTES = new Set([
 ]);
 
 /**
- * Hex colours still waiting to move into tokens, per file. This may only shrink: lower a number
- * (or delete the line) as a screen is restyled.
+ * Hex colours still waiting to move into tokens, per file. The restyle emptied it; it may only stay
+ * empty (or, if a colour must be parked here for a while, shrink again).
  */
-const BACKLOG: Record<string, number> = {
-  "src/app/admin/page.tsx": 1,
-  "src/app/admin/upload/page.tsx": 3,
-  "src/components/admin/track-form.tsx": 1,
-};
+const BACKLOG: Record<string, number> = {};
 
 const HEX = /(?<![&\w])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g;
 
