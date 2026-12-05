@@ -1,6 +1,5 @@
 "use client";
 
-import { Speaker, Users } from "lucide-react";
 import { jamButtonLabel, setJamOpen, useJam } from "@/lib/client/jam";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,7 +12,7 @@ import { shareLink } from "@/lib/client/player/radio";
 import { upcomingFromContext, usePlayer } from "@/lib/client/player/store";
 import { useUI } from "@/lib/client/ui";
 import { formatCount, shade } from "@/lib/util";
-import { ChevronDownIcon, HeartIcon, MoreIcon, QueueIcon, ShareIcon } from "../icons";
+import { ChevronDownIcon, HeartIcon, MoreIcon, QueueIcon, ShareIcon, SpeakerIcon, UsersIcon } from "../icons";
 import { Cover } from "../ui/cover";
 import { ArtistLinks } from "../ui/track-row";
 import { useAlexaPlayback } from "./alexa-playback";
@@ -130,11 +129,11 @@ export function NowPlaying() {
               </button>
               {alexa.available && (
                 <button type="button" aria-label="Play on Alexa" onClick={() => alexa.open(t)} className="flex h-10 w-10 items-center justify-center hover:text-white">
-                  <Speaker size={20} />
+                  <SpeakerIcon size={20} />
                 </button>
               )}
               <button type="button" aria-label={jam} onClick={() => setJamOpen(true)} className={`flex h-10 w-10 items-center justify-center hover:text-white ${jam !== "Jam" ? "text-accent" : ""}`}>
-                <Users size={20} />
+                <UsersIcon size={20} />
               </button>
               <button type="button" aria-label="Queue" onClick={() => usePlayer.getState().setView("queue")} className="flex h-10 w-10 items-center justify-center hover:text-white">
                 <QueueIcon size={22} />

@@ -1,6 +1,5 @@
 "use client";
 
-import { Speaker } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import type { AlexaSpeaker } from "@/lib/alexa";
@@ -10,6 +9,7 @@ import { usePlayer } from "@/lib/client/player/store";
 import { toast } from "@/lib/client/toast";
 import type { CatalogTrack } from "@/lib/types";
 import { Sheet } from "../ui/sheet";
+import { SpeakerIcon } from "@/components/icons";
 
 const endpoint = "/api/alexa";
 type Song = Pick<CatalogTrack, "id" | "title" | "durationMs">;
@@ -77,7 +77,7 @@ function AlexaSpeakerPicker({ song, speakers, setupMessage, onClose }: { song: S
           const needsFlow = speaker.maxDurationMs !== undefined && song.durationMs > speaker.maxDurationMs;
           return (
             <button key={speaker.id} type="button" disabled={Boolean(sending) || needsFlow} onClick={() => void send(speaker)} className="flex w-full items-center gap-4 px-5 py-3 text-left font-medium text-white hover:bg-white/10 disabled:opacity-50">
-              <Speaker className="shrink-0 text-subdued" size={20} />
+              <SpeakerIcon className="shrink-0 text-subdued" size={20} />
               <span className="min-w-0">
                 <span className="block truncate">{speaker.name}</span>
                 {needsFlow && <span className="block text-xs text-subdued">Set up Long audio Flow “Pepper: {speaker.id}” for this song.</span>}

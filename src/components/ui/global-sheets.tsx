@@ -1,6 +1,5 @@
 "use client";
 
-import { Speaker, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -16,20 +15,7 @@ import { useUI } from "@/lib/client/ui";
 import { languageName, normalizeLanguage } from "@/lib/metadata/language";
 import type { AudioFeatures, Lyrics, Track } from "@/lib/types";
 import { formatBytes, formatDuration } from "@/lib/util";
-import {
-  AlbumIcon,
-  ArtistIcon,
-  CheckCircleIcon,
-  EditIcon,
-  HeartIcon,
-  MusicNoteIcon,
-  PlusCircleIcon,
-  PlusIcon,
-  QueueIcon,
-  RadioIcon,
-  ShareIcon,
-  TrashIcon,
-} from "../icons";
+import { AlbumIcon, ArtistIcon, CheckCircleIcon, EditIcon, HeartIcon, MusicNoteIcon, PlusCircleIcon, PlusIcon, QueueIcon, RadioIcon, ShareIcon, TrashIcon, SpeakerIcon, UsersIcon } from "../icons";
 import { useAlexaPlayback } from "../player/alexa-playback";
 import { Cover } from "./cover";
 import { Sheet, SheetItem } from "./sheet";
@@ -65,7 +51,7 @@ export function TrackMenuSheet() {
         </div>
       </div>
       <div className="py-2">
-        {alexa.available && <SheetItem icon={<Speaker size={20} />} onClick={() => { close(); alexa.open(t); }}>Play on Alexa</SheetItem>}
+        {alexa.available && <SheetItem icon={<SpeakerIcon size={20} />} onClick={() => { close(); alexa.open(t); }}>Play on Alexa</SheetItem>}
         <SheetItem
           icon={liked ? <CheckCircleIcon className="text-accent" /> : <HeartIcon />}
           onClick={() => {
@@ -101,12 +87,12 @@ export function TrackMenuSheet() {
           {jam ? "Add to Jam queue" : "Add to queue"}
         </SheetItem>
         {!jam && (
-          <SheetItem icon={<Users size={20} />} onClick={() => {
+          <SheetItem icon={<UsersIcon size={20} />} onClick={() => {
             close();
             void startListeningJam([t.id]).catch((error: Error) => toast(error.message, "error"));
           }}>Start a Jam</SheetItem>
         )}
-        {jam && <SheetItem icon={<Users size={20} />} onClick={() => { close(); setJamOpen(true); }}>Open Jam</SheetItem>}
+        {jam && <SheetItem icon={<UsersIcon size={20} />} onClick={() => { close(); setJamOpen(true); }}>Open Jam</SheetItem>}
         <SheetItem
           icon={<PlusIcon />}
           onClick={() => {

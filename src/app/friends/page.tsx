@@ -1,6 +1,5 @@
 "use client";
 
-import { Check, Copy, Music2, UserPlus, Users, X } from "lucide-react";
 import { useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { TopBar } from "@/components/nav/top-bar";
@@ -12,6 +11,7 @@ import { useMe } from "@/lib/client/me";
 import { toast } from "@/lib/client/toast";
 import { useCatalog } from "@/lib/client/catalog";
 import type { JamRequest, ListeningActivity, UserProfile } from "@/lib/types";
+import { CheckIcon, CopyIcon, MusicNoteIcon, UserPlusIcon, UsersIcon, CloseIcon } from "@/components/icons";
 
 interface Contact {
   id: string;
@@ -83,7 +83,7 @@ export default function FriendsPage() {
           )}
         </section>
         {(incomingJam.length > 0 || outgoingJam.length > 0 || acceptedJam.length > 0) && <section className="space-y-3">
-          <h2 className="flex items-center gap-2 text-lg font-bold"><Music2 size={20} /> Jam requests</h2>
+          <h2 className="flex items-center gap-2 text-lg font-bold"><MusicNoteIcon size={20} /> Jam requests</h2>
           {incomingJam.map((request) => <div key={request.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-card p-4"><div className="min-w-0 flex-1"><p className="font-semibold">{request.fromName} invited you to Jam</p><p className="text-xs text-subdued">{room ? "Leave your Jam to accept this invite." : "Invites are valid for 30 minutes."}</p></div><button disabled={Boolean(room)} className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-black disabled:opacity-50" onClick={async () => {
             try { await respondToJamRequest(request.id, "accept"); await refreshSocial(); }
             catch (error) { toast((error as Error).message, "error"); void refreshSocial(); }
@@ -126,20 +126,20 @@ export default function FriendsPage() {
                 catch (error) { toast((error as Error).message, "error"); }
                 finally { setSendingInvite(false); }
               }}>{pending ? "Invited" : "Invite to Jam"}</button>}
-              <button type="button" aria-label={`Remove ${contact.user.name}`} className="rounded-full p-2 text-subdued hover:text-white" onClick={() => void changeConnection(contact.user.uid, "remove")}><X size={18} /></button>
+              <button type="button" aria-label={`Remove ${contact.user.name}`} className="rounded-full p-2 text-subdued hover:text-white" onClick={() => void changeConnection(contact.user.uid, "remove")}><CloseIcon size={18} /></button>
             </div>;
           }) : <div className="rounded-lg bg-card p-5 text-sm text-subdued">No contacts yet. Share your Pepper ID to get started.</div>}
         </section>
 
         {(incoming.length > 0 || outgoing.length > 0) && <section className="space-y-3">
           <h2 className="text-lg font-bold">Contact requests</h2>
-          {incoming.map((contact) => <div key={contact.id} className="flex items-center gap-3 rounded-lg bg-card p-4"><div className="min-w-0 flex-1"><p className="font-semibold">{contact.user.name}</p><p className="text-xs text-subdued">Wants to connect</p></div><button aria-label={`Accept ${contact.user.name}`} className="rounded-full bg-accent p-2 text-black" onClick={() => void changeConnection(contact.user.uid, "accept")}><Check size={18} /></button><button aria-label={`Decline ${contact.user.name}`} className="rounded-full bg-white/10 p-2 text-white" onClick={() => void changeConnection(contact.user.uid, "decline")}><X size={18} /></button></div>)}
+          {incoming.map((contact) => <div key={contact.id} className="flex items-center gap-3 rounded-lg bg-card p-4"><div className="min-w-0 flex-1"><p className="font-semibold">{contact.user.name}</p><p className="text-xs text-subdued">Wants to connect</p></div><button aria-label={`Accept ${contact.user.name}`} className="rounded-full bg-accent p-2 text-black" onClick={() => void changeConnection(contact.user.uid, "accept")}><CheckIcon size={18} /></button><button aria-label={`Decline ${contact.user.name}`} className="rounded-full bg-white/10 p-2 text-white" onClick={() => void changeConnection(contact.user.uid, "decline")}><CloseIcon size={18} /></button></div>)}
           {outgoing.map((contact) => <div key={contact.id} className="rounded-lg bg-card p-4 text-sm text-subdued">Request sent to <span className="text-white">{contact.user.name}</span></div>)}
         </section>}
 
         <section className="rounded-xl bg-card p-5">
           <div className="flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent"><Users /></div>
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent"><UsersIcon /></div>
             <div className="min-w-0 flex-1">
               <h2 className="text-lg font-bold">Your Pepper ID</h2>
               <p className="mt-1 text-sm text-subdued">Share this ID with a friend so they can send you a contact request.</p>
@@ -149,7 +149,7 @@ export default function FriendsPage() {
                   if (!me) return;
                   try { await navigator.clipboard.writeText(me.user.uid); toast("Pepper ID copied"); }
                   catch { toast("Could not copy Pepper ID", "error"); }
-                }}><Copy size={16} /> Copy</button>
+                }}><CopyIcon size={16} /> Copy</button>
               </div>
               <form className="mt-4 flex gap-2" onSubmit={async (event) => {
                 event.preventDefault();
@@ -163,7 +163,7 @@ export default function FriendsPage() {
                 finally { setBusy(false); }
               }}>
                 <input value={pepperId} onChange={(event) => setPepperId(event.target.value)} placeholder="Enter a friend’s Pepper ID" className="h-11 min-w-0 flex-1 rounded bg-black/40 px-3 text-sm outline-none focus:ring-1 focus:ring-white/30" />
-                <button disabled={busy || !pepperId.trim()} className="flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-black disabled:opacity-50"><UserPlus size={17} /> Connect</button>
+                <button disabled={busy || !pepperId.trim()} className="flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-black disabled:opacity-50"><UserPlusIcon size={17} /> Connect</button>
               </form>
             </div>
           </div>

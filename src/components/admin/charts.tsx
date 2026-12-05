@@ -143,7 +143,7 @@ export function StatTile({ label, value, sub }: { label: string; value: string; 
     <div className="rounded-lg bg-card p-4">
       <div className="text-xs font-semibold text-subdued">{label}</div>
       <div className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
+      {sub && <div className="mt-0.5 text-xs text-subdued">{sub}</div>}
     </div>
   );
 }
@@ -155,7 +155,7 @@ export function RankList({ rows, unit = "plays" }: { rows: { key: string; label:
     <ol className="space-y-3">
       {rows.map((r, i) => (
         <li key={r.key} className="flex items-center gap-3">
-          <span className="w-4 text-right text-xs tabular-nums text-muted">{i + 1}</span>
+          <span className="w-4 text-right text-xs tabular-nums text-subdued">{i + 1}</span>
           {r.lead}
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2">

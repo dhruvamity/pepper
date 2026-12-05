@@ -1,11 +1,11 @@
 "use client";
 
-import { Headphones, Speaker, Users } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import useSWR from "swr";
 import { TopBar } from "@/components/nav/top-bar";
 import { joinListeningJam, sendJamAction, setJamOpen, useJam } from "@/lib/client/jam";
+import { HeadphonesIcon, SpeakerIcon, UsersIcon } from "@/components/icons";
 
 export default function JamInvitePage() {
   const { id } = useParams<{ id: string }>();
@@ -30,7 +30,7 @@ export default function JamInvitePage() {
     <>
       <TopBar />
       <div className="mx-auto max-w-md space-y-5 px-5 py-8 text-center">
-        <Users size={40} className="mx-auto text-accent" />
+        <UsersIcon size={40} className="mx-auto text-accent" />
         <h1 className="text-3xl font-bold">{room?.id === id ? "You’re in this Jam" : data ? `Join ${data.host}’s Jam` : "Pepper Jam"}</h1>
         {room?.id === id ? (
           <>
@@ -53,8 +53,8 @@ export default function JamInvitePage() {
             {data && !room && (
               <>
                 <p className="text-sm text-subdued">{data.count} listening. Join to control playback and add songs.</p>
-                <button type="button" disabled={busy} onClick={() => void join("remote")} className="flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 font-bold text-black disabled:opacity-50"><Headphones size={18} /> Listen on this device</button>
-                <button type="button" disabled={busy} onClick={() => void join("in-person")} className="flex w-full items-center justify-center gap-2 rounded-full border border-white/40 px-5 py-3 font-bold disabled:opacity-50"><Speaker size={18} /> Join in person</button>
+                <button type="button" disabled={busy} onClick={() => void join("remote")} className="flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 font-bold text-black disabled:opacity-50"><HeadphonesIcon size={18} /> Listen on this device</button>
+                <button type="button" disabled={busy} onClick={() => void join("in-person")} className="flex w-full items-center justify-center gap-2 rounded-full border border-white/40 px-5 py-3 font-bold disabled:opacity-50"><SpeakerIcon size={18} /> Join in person</button>
               </>
             )}
             {message && <p role="alert" className="text-sm text-danger">{message}</p>}

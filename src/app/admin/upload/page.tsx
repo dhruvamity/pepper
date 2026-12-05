@@ -41,7 +41,7 @@ function Card({ it, onUploaded }: { it: UploadItem; onUploaded: () => void }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={it.cover.previewUrl} alt="" className="h-full w-full object-cover" />
           ) : (
-            <div className="flex h-full items-center justify-center text-xs text-muted">{it.status === "reading" || it.status === "queued" ? "…" : "No art"}</div>
+            <div className="flex h-full items-center justify-center text-xs text-subdued">{it.status === "reading" || it.status === "queued" ? "…" : "No art"}</div>
           )}
           {it.cover && <span className="absolute bottom-1 left-1 h-3 w-3 rounded-full ring-2 ring-black/40" style={{ backgroundColor: it.cover.color }} title={`Accent colour ${it.cover.color}`} />}
         </div>
@@ -52,7 +52,7 @@ function Card({ it, onUploaded }: { it: UploadItem; onUploaded: () => void }) {
               {m?.subtitle && <div className="truncate text-xs text-subdued">{m.subtitle}</div>}
               <div className="truncate text-sm text-subdued">{m ? m.artists.join(", ") : formatBytes(it.file.size)}</div>
               {m && (
-                <div className="truncate text-xs text-muted">
+                <div className="truncate text-xs text-subdued">
                   {m.album}
                   {m.year ? ` · ${m.year}` : ""}
                 </div>
@@ -134,7 +134,7 @@ function Card({ it, onUploaded }: { it: UploadItem; onUploaded: () => void }) {
       {open && m && (
         <div className="border-t border-white/5 p-4">
           <TrackForm value={m} onChange={(v) => update(it.id, { meta: { ...v, ...{ title: v.title } } })} />
-          <p className="mt-3 text-xs text-muted">Preview of what will be saved: {cleanMeta(m).title} — {cleanMeta(m).artists.join(", ")}</p>
+          <p className="mt-3 text-xs text-subdued">Preview of what will be saved: {cleanMeta(m).title} — {cleanMeta(m).artists.join(", ")}</p>
         </div>
       )}
     </li>

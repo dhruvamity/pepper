@@ -1,60 +1,104 @@
 @import "tailwindcss";
 
-/* Pepper design tokens — modelled on the Spotify web player (Figma kit): black chrome,
-   #121212 surfaces, #181818 cards, green accent, white/grey type. */
+/*
+ * Pepper design tokens. One dark system with two moods: warm Pepper (these values) and cool Salt
+ * (the overrides below). Both themes share every token name; only values change.
+ */
 @theme {
-  --color-surface: #121212;
-  --color-chrome: #000000;
-  --color-card: #181818;
-  --color-card-hover: #282828;
-  --color-elevated: #242424;
-  --color-elevated-hover: #2a2a2a;
-  --color-highlight: #333333;
-  --color-line: #2a2a2a;
-  --color-essential: #ffffff;
-  --color-subdued: #b3b3b3;
-  --color-muted: #6a6a6a;
-  --color-accent: #1ed760;
-  --color-accent-hover: #3be477;
-  --color-accent-press: #1aa34a;
-  --color-danger: #f3727f;
-  --color-warning: #ffa42b;
-  --color-info: #3d91f4;
+  /* Surface ladder, darkest first */
+  --color-chrome: #0a0a0b; /* canvas */
+  --color-surface: #0e0e0f; /* plate, low edge */
+  --color-card: #151517;
+  --color-elevated: #1a1a1c; /* plate, high edge */
+  --color-card-hover: #1f1f22;
+  --color-elevated-hover: #232326; /* raised */
+  --color-highlight: #2e2e33;
 
-  --font-sans: var(--font-figtree), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* Translucent layers, the same in both themes */
+  --color-well: rgb(255 255 255 / 0.05);
+  --color-hair: rgb(255 255 255 / 0.07);
+  --color-line: rgb(255 255 255 / 0.07);
+  --color-sel: rgb(255 255 255 / 0.1);
+  --color-tick: rgb(255 255 255 / 0.14);
 
-  --radius-card: 8px;
+  /* Text: essential, secondary (anything a listener reads), quiet (18px and up, or decoration) */
+  --color-essential: #f3f2ee;
+  --color-subdued: #a3a29c;
+  --color-muted: #6a6964;
+
+  /* One rationed accent: Play, the primary button and active states */
+  --color-accent: #ff6b3d;
+  --color-accent-hover: #ff8560;
+  --color-accent-press: #e8542a;
+  --color-on-accent: #1a0a05;
+
+  --color-success: #2fd67b;
+  --color-warning: #ffb224;
+  --color-danger: #ff4d6d;
+  --color-info: var(--color-accent);
+
+  --font-sans: var(--ow-font-text);
+  --font-display: var(--ow-font-display);
+  --font-mono: var(--ow-font-mono);
+
+  --radius-cover: 8px;
+  --radius-control: 12px;
+  --radius-card: 20px;
+  --radius-sheet: 28px;
+
+  --shadow-rim: inset 0 1px 0 rgb(255 255 255 / 0.09), inset 0 0 0 1px rgb(255 255 255 / 0.045);
   --shadow-cover: 0 8px 24px rgb(0 0 0 / 0.5);
-  --shadow-float: 0 16px 24px rgb(0 0 0 / 0.3), 0 6px 8px rgb(0 0 0 / 0.2);
+  /* Drop shadows are for floating layers only; cards use the rim. */
+  --shadow-float: inset 0 1px 0 rgb(255 255 255 / 0.09), inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 56px -20px rgb(0 0 0 / 0.85);
 
-  --animate-slide-up: slide-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-fade-in: fade-in 0.2s ease-out;
-  --animate-eq: eq 0.9s ease-in-out infinite;
+  --animate-slide-up: slide-up 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.04) both;
+  --animate-slide-down: slide-down 0.26s ease both;
+  --animate-pop-in: pop-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-pop-out: pop-out 0.26s ease both;
+  --animate-fade-in: fade-in 0.2s ease-out both;
+  --animate-fade-out: fade-out 0.26s ease both;
 
   @keyframes slide-up {
     from {
       transform: translateY(100%);
     }
+  }
+  @keyframes slide-down {
     to {
-      transform: translateY(0);
+      transform: translateY(100%);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.97);
+    }
+  }
+  @keyframes pop-out {
+    to {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.96);
     }
   }
   @keyframes fade-in {
     from {
       opacity: 0;
     }
+  }
+  @keyframes fade-out {
     to {
-      opacity: 1;
+      opacity: 0;
     }
   }
-  @keyframes eq {
-    0%,
-    100% {
-      transform: scaleY(0.3);
-    }
-    50% {
-      transform: scaleY(1);
-    }
+}
+
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
   }
 }
 
@@ -62,25 +106,29 @@
   color-scheme: dark;
   --mini-player-h: 56px;
   --bottom-nav-h: 64px;
-  --player-bar-h: 80px;
+  --player-bar-h: 104px; /* floating dock plus its margin */
+  /* The shared widget kit reads these; next/font sets the --font-funnel-* variables. */
+  --ow-font-display: var(--font-funnel-display, "Funnel Display"), system-ui, sans-serif;
+  --ow-font-text: var(--font-funnel-sans, "Funnel Sans"), system-ui, sans-serif;
+  --ow-font-mono: var(--font-fragment-mono, "Fragment Mono"), ui-monospace, "SF Mono", Menlo, monospace;
 }
 
-/* Salt Cosmic Blue Universe Theme */
-html.theme-salt,
-[data-theme="salt"] {
+/* Salt: the cool mood. Values only. */
+html.theme-salt {
   --color-chrome: #03060d;
   --color-surface: #070c1a;
   --color-card: #0c152a;
-  --color-card-hover: #142240;
   --color-elevated: #101c38;
+  --color-card-hover: #142240;
   --color-elevated-hover: #182b54;
   --color-highlight: #1e335f;
-  --color-line: #182848;
+  --color-essential: #eef3ff;
   --color-subdued: #8ea3c7;
   --color-muted: #53678c;
-  --color-accent: #4F9DFF;
+  --color-accent: #4f9dff;
   --color-accent-hover: #75b3ff;
   --color-accent-press: #2f83ee;
+  --color-on-accent: #03060d;
 }
 
 html,
@@ -94,16 +142,16 @@ body {
 
 html.theme-salt body {
   background-color: var(--color-chrome);
-  background-image: 
-    radial-gradient(1px 1px at 25px 35px, rgba(255, 255, 255, 0.75), transparent),
-    radial-gradient(1.5px 1.5px at 150px 80px, rgba(147, 197, 253, 0.85), transparent),
-    radial-gradient(1px 1px at 90px 240px, rgba(255, 255, 255, 0.5), transparent),
-    radial-gradient(2px 2px at 280px 180px, rgba(79, 157, 255, 0.8), transparent),
-    radial-gradient(1px 1px at 420px 320px, rgba(255, 255, 255, 0.6), transparent),
-    radial-gradient(1.5px 1.5px at 580px 110px, rgba(147, 197, 253, 0.75), transparent),
-    radial-gradient(1px 1px at 700px 290px, rgba(255, 255, 255, 0.5), transparent),
-    radial-gradient(2px 2px at 850px 150px, rgba(79, 157, 255, 0.7), transparent),
-    radial-gradient(circle at 50% 0%, rgba(20, 50, 110, 0.28) 0%, transparent 65%);
+  background-image:
+    radial-gradient(1px 1px at 25px 35px, rgb(255 255 255 / 0.75), transparent),
+    radial-gradient(1.5px 1.5px at 150px 80px, rgb(147 197 253 / 0.85), transparent),
+    radial-gradient(1px 1px at 90px 240px, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(2px 2px at 280px 180px, rgb(79 157 255 / 0.8), transparent),
+    radial-gradient(1px 1px at 420px 320px, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 580px 110px, rgb(147 197 253 / 0.75), transparent),
+    radial-gradient(1px 1px at 700px 290px, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(2px 2px at 850px 150px, rgb(79 157 255 / 0.7), transparent),
+    radial-gradient(circle at 50% 0%, rgb(20 50 110 / 0.28) 0%, transparent 65%);
   background-size: 900px 450px, 900px 450px, 900px 450px, 900px 450px, 900px 450px, 900px 450px, 900px 450px, 900px 450px, 100% 100%;
   background-attachment: fixed;
 }
@@ -113,24 +161,138 @@ body {
 }
 
 ::selection {
-  background: rgb(30 215 96 / 0.35);
+  background: color-mix(in oklab, var(--color-accent) 35%, transparent);
 }
 
-html.theme-salt ::selection {
-  background: rgb(79 157 255 / 0.35);
+@layer base {
+  :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-accent) 85%, transparent);
+    outline-offset: 2px;
+  }
 }
 
-/* Thin dark scrollbars like the web player */
+@layer components {
+  /* Plate: the kit's surface. A soft top-lit gradient with an inset rim instead of a drop shadow. */
+  .ow-plate {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--color-surface);
+    background-image: linear-gradient(180deg, var(--color-elevated), var(--color-surface));
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-rim);
+  }
+
+  /* Hover and press: a soft light layer over anything clickable in a plate, or marked .ow-tap. */
+  .ow-plate :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [role="switch"], [data-ow-tap], summary):not([data-ow-hover="off"]),
+  .ow-tap {
+    position: relative;
+  }
+  .ow-plate :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [role="switch"], [data-ow-tap], summary):not([data-ow-hover="off"])::after,
+  .ow-tap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease;
+  }
+  @media (hover: hover) {
+    .ow-plate :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [role="switch"], [data-ow-tap], summary):not([data-ow-hover="off"], :disabled, [aria-disabled="true"]):hover::after,
+    .ow-tap:not(:disabled, [aria-disabled="true"]):hover::after {
+      opacity: 0.08;
+    }
+  }
+  .ow-plate :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [role="switch"], [data-ow-tap], summary):not([data-ow-hover="off"], :disabled, [aria-disabled="true"]):active::after,
+  .ow-tap:not(:disabled, [aria-disabled="true"]):active::after {
+    opacity: 0.14;
+  }
+
+  /* Atmosphere: a hue glow rising from below, and film grain. Hero surfaces, the dock and sheets only. */
+  .ow-glow {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background-image: radial-gradient(130% 78% at 50% 120%, var(--glow) 0%, color-mix(in oklab, var(--glow) 34%, transparent) 46%, transparent 74%);
+    transition: opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .ow-grain {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 200px;
+  }
+
+  /* Eyebrow label and display numeral */
+  .eyebrow {
+    font-size: 11px;
+    line-height: 1.4;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-subdued);
+  }
+  .num {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 0.92;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Technical metadata: durations, timestamps, tempo, sizes, IDs */
+  .meta {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Inset text field */
+  .field {
+    width: 100%;
+    border: 0;
+    border-radius: var(--radius-control);
+    background-color: var(--color-well);
+    box-shadow: inset 0 0 0 1px var(--color-hair);
+    color: var(--color-essential);
+    transition: background-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .field::placeholder {
+    color: var(--color-subdued);
+  }
+  .field:focus,
+  .field:focus-within {
+    outline: none;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-accent) 70%, transparent);
+  }
+  select.field option {
+    background: var(--color-elevated);
+  }
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+}
+
+/* Thin dark scrollbars */
 .scroll-area {
   scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+  scrollbar-color: rgb(255 255 255 / 0.22) transparent;
 }
 .scroll-area::-webkit-scrollbar {
   width: 12px;
   height: 12px;
 }
 .scroll-area::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 0.25);
+  background: rgb(255 255 255 / 0.22);
   border: 3px solid transparent;
   background-clip: padding-box;
   border-radius: 999px;
@@ -142,12 +304,12 @@ html.theme-salt ::selection {
   display: none;
 }
 
-/* Range inputs used for seek & volume */
+/* Range inputs used for seek and volume: a solid fill over a tick track, with a ringed thumb. */
 .range {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 12px;
+  height: 14px;
   background: transparent;
   cursor: pointer;
   --pct: 0%;
@@ -155,12 +317,16 @@ html.theme-salt ::selection {
 .range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(to right, var(--fill, #fff) var(--pct), rgb(255 255 255 / 0.3) var(--pct));
+  background:
+    linear-gradient(to right, var(--fill, var(--color-essential)) var(--pct), transparent var(--pct)),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.3) 0 2px, rgb(255 255 255 / 0.08) 2px 5px);
 }
 .range::-moz-range-track {
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(to right, var(--fill, #fff) var(--pct), rgb(255 255 255 / 0.3) var(--pct));
+  background:
+    linear-gradient(to right, var(--fill, var(--color-essential)) var(--pct), transparent var(--pct)),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.3) 0 2px, rgb(255 255 255 / 0.08) 2px 5px);
 }
 .range::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -168,17 +334,18 @@ html.theme-salt ::selection {
   height: 12px;
   margin-top: -4px;
   border-radius: 999px;
-  background: #fff;
+  background: var(--color-essential);
   opacity: var(--thumb, 0);
-  box-shadow: 0 2px 4px rgb(0 0 0 / 0.5);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--fill, var(--color-essential)) 30%, transparent);
 }
 .range::-moz-range-thumb {
   width: 12px;
   height: 12px;
   border: 0;
   border-radius: 999px;
-  background: #fff;
+  background: var(--color-essential);
   opacity: var(--thumb, 0);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--fill, var(--color-essential)) 30%, transparent);
 }
 .range:hover,
 .range:focus-visible,
@@ -187,7 +354,7 @@ html.theme-salt ::selection {
   --thumb: 1;
 }
 .range.always-thumb {
-  --fill: #fff;
+  --fill: var(--color-essential);
 }
 
 .text-balance {
@@ -203,7 +370,7 @@ html.theme-salt ::selection {
 
 /* Header gradient used on album / artist / playlist pages */
 .page-gradient {
-  background-image: linear-gradient(to bottom, var(--hdr) 0%, color-mix(in srgb, var(--hdr) 45%, #121212) 60%, #121212 100%);
+  background-image: linear-gradient(to bottom, var(--hdr) 0%, color-mix(in srgb, var(--hdr) 45%, var(--color-surface)) 60%, var(--color-surface) 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

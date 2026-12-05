@@ -180,6 +180,23 @@ export function shade(hex: string, amount: number): string {
   return rgbToHex(r * (1 - amount), g * (1 - amount), b * (1 - amount));
 }
 
+/**
+ * A cover's colour made safe to glow with: lightness and saturation are clamped so very dark or
+ * neon covers still give a readable glow. Greys stay grey; a missing colour takes the accent.
+ */
+export function glowHue(color: string | undefined | null): string {
+  if (!color || !/^#[0-9a-f]{6}$/i.test(color)) return "var(--color-accent)";
+  const [r, g, b] = hexToRgb(color).map((v) => v / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  const l = (max + min) / 2;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  const h = d === 0 ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const sat = s < 0.08 ? s : clamp(s, 0.4, 0.82);
+  return `hsl(${Math.round(h * 60)} ${Math.round(sat * 100)}% ${Math.round(clamp(l, 0.4, 0.62) * 100)}%)`;
+}
+
 export function greeting(date = new Date()): string {
   const h = date.getHours();
   if (h < 5) return "Good night";

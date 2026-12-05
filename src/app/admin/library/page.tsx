@@ -196,7 +196,7 @@ function Editor({ id, onClose }: { id: string; onClose: () => void }) {
                   {track.audio.codec} · {track.audio.bitrate ? `${Math.round(track.audio.bitrate / 1000)} kbps · ` : ""}
                   {formatDuration(track.durationMs)} · stored on {providerName(track.audio.provider)}
                 </p>
-                <p className="mt-1 break-all text-xs text-muted">Original tag: {track.rawTitle}</p>
+                <p className="mt-1 break-all text-xs text-subdued">Original tag: {track.rawTitle}</p>
               </div>
             </div>
             <div className="mt-5">

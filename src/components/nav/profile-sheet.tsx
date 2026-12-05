@@ -1,13 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Users } from "lucide-react";
 import { useAuth } from "@/lib/client/auth";
 import { sendJamAction } from "@/lib/client/jam";
 import { useMe } from "@/lib/client/me";
 import { usePlayer } from "@/lib/client/player/store";
 import { useUI } from "@/lib/client/ui";
-import { ChartIcon, LibraryIcon, LogoutIcon, RadioIcon, UploadIcon } from "../icons";
+import { ChartIcon, LibraryIcon, LogoutIcon, RadioIcon, UploadIcon, UsersIcon } from "../icons";
 import { Sheet, SheetItem } from "../ui/sheet";
 import { Avatar } from "./top-bar";
 
@@ -39,7 +38,7 @@ export function ProfileSheet() {
         <SheetItem icon={<LibraryIcon />} onClick={() => go("/library")}>
           Your Library
         </SheetItem>
-        <SheetItem icon={<Users size={20} />} onClick={() => go("/friends")}>
+        <SheetItem icon={<UsersIcon size={20} />} onClick={() => go("/friends")}>
           Friends & Jams
         </SheetItem>
         {me?.user.isAdmin && (

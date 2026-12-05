@@ -1,11 +1,10 @@
 "use client";
 
-import { Clock3, Users } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSWRConfig } from "swr";
 import useSWR from "swr";
-import { EditIcon, HeartIcon, MoreIcon, TrashIcon } from "@/components/icons";
+import { EditIcon, HeartIcon, MoreIcon, TrashIcon, HistoryIcon, UsersIcon } from "@/components/icons";
 import { ActionBar, CollectionHeader, CollectionTopBar, EmptyState, PageSkeleton, TrackTable, useTracks } from "@/components/ui/collection";
 import { Collage } from "@/components/ui/cover";
 import { Sheet, SheetItem } from "@/components/ui/sheet";
@@ -98,7 +97,7 @@ export default function PlaylistPage() {
                   if (jam) setJamOpen(true);
                   else void startListeningJam(tracks.map((track) => track.id)).catch((error: Error) => toast(error.message, "error"));
                 }}
-              ><Users size={27} /></button>
+              ><UsersIcon size={27} /></button>
             )}
             {own && (
               <button type="button" aria-label="Playlist options" onClick={() => setMenu(true)} className="text-subdued hover:text-white">
@@ -112,7 +111,7 @@ export default function PlaylistPage() {
 
       {!!p.history?.length && (
         <details className="mx-4 my-8 rounded-lg bg-card px-4 py-3 sm:mx-6">
-          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-subdued hover:text-white"><Clock3 size={16} /> Recent changes</summary>
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-subdued hover:text-white"><HistoryIcon size={16} /> Recent changes</summary>
           <ul className="mt-3 space-y-2 text-sm">
             {[...p.history].reverse().slice(0, 10).map((entry, index) => (
               <li key={`${entry.at}-${index}`} className="flex flex-wrap justify-between gap-x-4 text-subdued"><span><strong className="text-white">{entry.actorName}</strong> {entry.action}</span><time dateTime={new Date(entry.at).toISOString()}>{new Date(entry.at).toLocaleString()}</time></li>
@@ -162,7 +161,7 @@ export default function PlaylistPage() {
           >
             Edit details
           </SheetItem>
-          {owner && !p.shared && <SheetItem icon={<Users size={20} />} onClick={() => { setMenu(false); setManage(true); }}>Manage collaborators</SheetItem>}
+          {owner && !p.shared && <SheetItem icon={<UsersIcon size={20} />} onClick={() => { setMenu(false); setManage(true); }}>Manage collaborators</SheetItem>}
           {owner && <SheetItem
             danger
             icon={<TrashIcon />}

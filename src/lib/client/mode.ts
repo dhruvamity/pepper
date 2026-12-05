@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { CANVAS } from "@/lib/theme";
 
 export type AppMode = "pepper" | "salt";
 
@@ -14,13 +15,12 @@ const STORAGE_KEY = "pepper.appMode";
 
 function applyThemeToDOM(mode: AppMode) {
   if (typeof document === "undefined") return;
-  const isSalt = mode === "salt";
-  document.documentElement.classList.toggle("theme-salt", isSalt);
+  document.documentElement.classList.toggle("theme-salt", mode === "salt");
   document.documentElement.setAttribute("data-theme", mode);
   
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute("content", isSalt ? "#03060d" : "#000000");
+    metaTheme.setAttribute("content", CANVAS[mode]);
   }
 }
 

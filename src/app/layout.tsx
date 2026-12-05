@@ -1,12 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
+import { Fragment_Mono, Funnel_Display, Funnel_Sans } from "next/font/google";
 import { Providers } from "@/components/providers";
+import { CANVAS } from "@/lib/theme";
 import "./globals.css";
 
-const figtree = Figtree({
-  variable: "--font-figtree",
+const display = Funnel_Display({
+  variable: "--font-funnel-display",
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+});
+const text = Funnel_Sans({
+  variable: "--font-funnel-sans",
+  subsets: ["latin", "latin-ext"],
+});
+const mono = Fragment_Mono({
+  variable: "--font-fragment-mono",
+  subsets: ["latin", "latin-ext"],
+  weight: "400",
 });
 
 export const metadata: Metadata = {
@@ -18,7 +27,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: CANVAS.pepper,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -26,7 +35,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${figtree.variable} h-full`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${text.variable} ${mono.variable} h-full`} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -34,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className="h-full bg-black text-white antialiased">
+      <body className="h-full antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>

@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Users, Compass, Sparkles, BookOpen, CloudRain, Flame } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMe, usePlaylistActions } from "@/lib/client/me";
 import { useAppMode } from "@/lib/client/mode";
 import { usePlayer } from "@/lib/client/player/store";
-import { ChartIcon, Equalizer, HomeIcon, LibraryIcon, PlusIcon, SearchIcon, UploadIcon } from "../icons";
+import { ChartIcon, Equalizer, HomeIcon, LibraryIcon, PlusIcon, SearchIcon, UploadIcon, UsersIcon, CompassIcon, SparkleIcon, BookOpenIcon, CloudRainIcon, FireIcon } from "../icons";
 import { ModeSwitcher } from "./mode-switcher";
 
 function NavLink({ href, icon, label, active }: { href: string; icon: React.ReactNode; label: string; active: boolean }) {
@@ -35,7 +34,7 @@ export function Sidebar() {
         <NavLink href="/" label="Home" active={path === "/"} icon={<HomeIcon filled={path === "/"} />} />
         <NavLink href="/search" label="Search" active={path.startsWith("/search")} icon={<SearchIcon bold={path.startsWith("/search")} />} />
         <NavLink href="/library" label="Your Library" active={path.startsWith("/library")} icon={<LibraryIcon filled={path.startsWith("/library")} />} />
-        <NavLink href="/friends" label="Friends & Jams" active={path.startsWith("/friends")} icon={<Users size={20} />} />
+        <NavLink href="/friends" label="Friends & Jams" active={path.startsWith("/friends")} icon={<UsersIcon size={20} />} />
       </nav>
 
       {isSalt ? (
@@ -49,7 +48,7 @@ export function Sidebar() {
               href="/mix/salt-daily"
               className={`flex h-8 items-center gap-3 rounded px-2 text-sm transition-colors ${path === "/mix/salt-daily" ? "text-white bg-white/5" : "text-subdued hover:text-white"}`}
             >
-              <Compass size={16} className="text-[#4F9DFF]" />
+              <CompassIcon size={16} className="text-[#4F9DFF]" />
               <span className="truncate">Daily Focus Journey</span>
             </Link>
             <Link
@@ -63,28 +62,28 @@ export function Sidebar() {
               href="/mix/salt-creative"
               className={`flex h-8 items-center gap-3 rounded px-2 text-sm transition-colors ${path === "/mix/salt-creative" ? "text-white bg-white/5" : "text-subdued hover:text-white"}`}
             >
-              <Sparkles size={16} className="text-[#b76eff]" />
+              <SparkleIcon size={16} className="text-[#b76eff]" />
               <span className="truncate">Creative Spark & Lo-Fi</span>
             </Link>
             <Link
               href="/mix/salt-learning"
               className={`flex h-8 items-center gap-3 rounded px-2 text-sm transition-colors ${path === "/mix/salt-learning" ? "text-white bg-white/5" : "text-subdued hover:text-white"}`}
             >
-              <BookOpen size={16} className="text-[#38e1a6]" />
+              <BookOpenIcon size={16} className="text-[#38e1a6]" />
               <span className="truncate">Study & Encoding</span>
             </Link>
             <Link
               href="/mix/salt-rain"
               className={`flex h-8 items-center gap-3 rounded px-2 text-sm transition-colors ${path === "/mix/salt-rain" ? "text-white bg-white/5" : "text-subdued hover:text-white"}`}
             >
-              <CloudRain size={16} className="text-[#56a7f5]" />
+              <CloudRainIcon size={16} className="text-[#56a7f5]" />
               <span className="truncate">Rain, Thunder & Drift</span>
             </Link>
             <Link
               href="/mix/salt-momentum"
               className={`flex h-8 items-center gap-3 rounded px-2 text-sm transition-colors ${path === "/mix/salt-momentum" ? "text-white bg-white/5" : "text-subdued hover:text-white"}`}
             >
-              <Flame size={16} className="text-[#ff9142]" />
+              <FireIcon size={16} className="text-[#ff9142]" />
               <span className="truncate">Momentum & Drive</span>
             </Link>
           </div>
@@ -139,7 +138,7 @@ export function Sidebar() {
 
       {isAdmin && (
         <div className="border-t border-[#282828] px-4 py-3">
-          <div className="px-2 pb-1 text-[11px] font-bold uppercase tracking-widest text-muted">Admin</div>
+          <div className="px-2 pb-1 text-[11px] font-bold uppercase tracking-widest text-subdued">Admin</div>
           <NavLink href="/admin" label="Dashboard" active={path === "/admin"} icon={<ChartIcon size={20} />} />
           <NavLink href="/admin/upload" label="Upload music" active={path === "/admin/upload"} icon={<UploadIcon size={20} />} />
           <NavLink href="/admin/library" label="Manage library" active={path === "/admin/library"} icon={<LibraryIcon size={20} />} />

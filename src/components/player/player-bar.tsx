@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Speaker, Users } from "lucide-react";
 import { useRef } from "react";
 import { useCatalog } from "@/lib/client/catalog";
 import { jamButtonLabel, setJamOpen, setSharedJamVolume, useJam } from "@/lib/client/jam";
 import { useLibraryActions } from "@/lib/client/me";
 import { usePlayer } from "@/lib/client/player/store";
-import { HeartIcon, LyricsIcon, QueueIcon, VolumeIcon } from "../icons";
+import { HeartIcon, LyricsIcon, QueueIcon, VolumeIcon, SpeakerIcon, UsersIcon } from "../icons";
 import { Cover } from "../ui/cover";
 import { IconButton } from "../ui/play-button";
 import { ArtistLinks } from "../ui/track-row";
@@ -62,9 +61,9 @@ export function PlayerBar() {
         <SeekBar compact />
       </div>
       <div className="flex items-center justify-end gap-3">
-        {t && alexa.available && <IconButton label="Play on Alexa" onClick={() => alexa.open(t)}><Speaker size={18} /></IconButton>}
+        {t && alexa.available && <IconButton label="Play on Alexa" onClick={() => alexa.open(t)}><SpeakerIcon size={18} /></IconButton>}
         <IconButton label={jam} active={jam !== "Jam"} onClick={() => setJamOpen(true)} className="shrink-0 gap-1.5">
-          <Users size={18} />
+          <UsersIcon size={18} />
           {jam !== "Jam" && <span className="hidden text-xs font-semibold lg:inline">{jam}</span>}
         </IconButton>
         <IconButton label="Lyrics & now playing" active={view === "now"} onClick={() => st().setView(view === "now" ? "none" : "now")} disabled={!t}>

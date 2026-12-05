@@ -7,7 +7,7 @@ export type EditableMeta = Pick<
   "title" | "subtitle" | "artists" | "albumArtist" | "album" | "film" | "genres" | "year" | "releaseDate" | "trackNo" | "trackTotal" | "discNo" | "label" | "copyright" | "explicit" | "composers" | "lyricists" | "language" | "isrc"
 >;
 
-const field = "h-10 w-full rounded-md bg-white/[0.07] px-3 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-muted focus:ring-white/40";
+const field = "h-10 w-full rounded-md bg-white/[0.07] px-3 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-subdued focus:ring-white/40";
 const list = (v: string) =>
   v
     .split(/\s*[,;]\s*/)

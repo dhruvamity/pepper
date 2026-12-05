@@ -85,7 +85,7 @@ export const TrackRow = memo(function TrackRow({ track, index, showCover = true,
             <span className="truncate">
               {reason ? (
                 <>
-                  <ArtistLinks artists={track.artists} /> <span className="text-muted">· {reason}</span>
+                  <ArtistLinks artists={track.artists} /> <span className="text-subdued">· {reason}</span>
                 </>
               ) : meta ? (
                 meta

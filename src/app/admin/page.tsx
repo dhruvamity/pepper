@@ -110,7 +110,7 @@ export default function AdminDashboard() {
           </button>
         ))}
         {data && (
-          <span className="ml-auto text-xs text-muted">
+          <span className="ml-auto text-xs text-subdued">
             Database: {data.backends.db} · Storage: {data.backends.storage} ({data.backends.strategy})
           </span>
         )}
@@ -184,7 +184,7 @@ export default function AdminDashboard() {
                 <RecRow name="Recommended for you" color={SERIES_1} r={data.recommendations.recommended} />
                 <RecRow name="Chosen by listeners" color={SERIES_2} r={data.recommendations.organic} />
               </div>
-              <p className="mt-4 text-xs text-muted">
+              <p className="mt-4 text-xs text-subdued">
                 A recommended finish rate at or above the organic one means recommendations are landing. Sources:{" "}
                 {Object.entries(data.recommendations.bySource)
                   .filter(([, v]) => v.plays)
@@ -237,7 +237,7 @@ export default function AdminDashboard() {
                       {p.label}
                     </p>
                     <p className="mt-0.5 truncate text-xs tabular-nums text-subdued">
-                      {p.bucket && <span className="text-muted">{p.bucket} · </span>}
+                      {p.bucket && <span className="text-subdued">{p.bucket} · </span>}
                       {formatBytes(p.used)}
                       {p.quotaBytes ? ` of ${formatBytes(p.quotaBytes)}` : ""} · {p.objects} files
                     </p>
@@ -341,7 +341,7 @@ export default function AdminDashboard() {
               </Card>
             </div>
           </div>
-          <p className="text-center text-xs text-muted">
+          <p className="text-center text-xs text-subdued">
             <Link href="/admin/upload" className="hover:text-white hover:underline">
               Upload more music
             </Link>

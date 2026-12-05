@@ -1,6 +1,5 @@
 "use client";
 
-import { Link2, Plus, QrCode, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
@@ -15,6 +14,7 @@ import { toast } from "@/lib/client/toast";
 import { Cover } from "../ui/cover";
 import { Sheet } from "../ui/sheet";
 import { resumeJamAudio } from "./engine";
+import { LinkIcon, PlusIcon, QrCodeIcon, UsersIcon } from "@/components/icons";
 
 const button = "rounded-full bg-white px-5 py-2.5 text-sm font-bold text-black hover:bg-white/90 disabled:opacity-50";
 const secondary = "inline-flex items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-bold hover:border-white";
@@ -39,7 +39,7 @@ export function JamPanel() {
   return (
     <Sheet open onClose={() => setJamOpen(false)} label="Jam">
       <div className="space-y-5 p-5">
-        <h2 className="flex items-center gap-2 text-xl font-bold"><Users size={22} className="text-accent" /> {room ? "Your Jam" : "Jam"}</h2>
+        <h2 className="flex items-center gap-2 text-xl font-bold"><UsersIcon size={22} className="text-accent" /> {room ? "Your Jam" : "Jam"}</h2>
         {room ? <ActiveJam room={room} /> : <StartJam />}
       </div>
     </Sheet>
@@ -137,7 +137,7 @@ function ActiveJam({ room }: { room: Jam }) {
         </label>
       )}
       <div className="flex flex-wrap gap-2">
-        <Link href="/friends" className={secondary} onClick={() => setJamOpen(false)}><Users size={16} /> Invite a friend</Link>
+        <Link href="/friends" className={secondary} onClick={() => setJamOpen(false)}><UsersIcon size={16} /> Invite a friend</Link>
         <button type="button" className={secondary} onClick={async () => {
           try {
             if (navigator.share) await navigator.share({ title: "Join my Pepper Jam", url: invite });
@@ -148,8 +148,8 @@ function ActiveJam({ room }: { room: Jam }) {
           } catch (error) {
             if ((error as Error).name !== "AbortError") setQR(true);
           }
-        }}><Link2 size={16} /> Share invite</button>
-        <button type="button" className={secondary} aria-expanded={qr} onClick={() => setQR(!qr)}><QrCode size={16} /> QR code</button>
+        }}><LinkIcon size={16} /> Share invite</button>
+        <button type="button" className={secondary} aria-expanded={qr} onClick={() => setQR(!qr)}><QrCodeIcon size={16} /> QR code</button>
         <button type="button" className={secondary} onClick={() => {
           setJamOpen(false);
           usePlayer.getState().setView("queue");
@@ -202,7 +202,7 @@ function ActiveJam({ room }: { room: Jam }) {
                 <p className="truncate text-sm font-semibold">{track.title}</p>
                 <p className="truncate text-xs text-subdued">{likedBy ? `Liked by ${likedBy} in this Jam` : track.artists.map((artist) => artist.name).join(", ")}</p>
               </div>
-              <button type="button" disabled={queued} aria-label={`Add ${track.title} to the Jam queue`} className="p-2 text-subdued hover:text-white disabled:opacity-40" onClick={() => void sendJamAction({ type: "add", ids: [id] })}><Plus size={18} /></button>
+              <button type="button" disabled={queued} aria-label={`Add ${track.title} to the Jam queue`} className="p-2 text-subdued hover:text-white disabled:opacity-40" onClick={() => void sendJamAction({ type: "add", ids: [id] })}><PlusIcon size={18} /></button>
             </div>
           );
         })}

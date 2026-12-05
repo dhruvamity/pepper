@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { GripVertical, Users } from "lucide-react";
 import { useCatalog } from "@/lib/client/catalog";
 import { setJamOpen, useJam } from "@/lib/client/jam";
 import { upcomingFromContext, usePlayer, type UpcomingItem } from "@/lib/client/player/store";
 import type { CatalogTrack } from "@/lib/types";
-import { CloseIcon, Equalizer, NextIcon } from "../icons";
+import { CloseIcon, Equalizer, NextIcon, GripIcon, UsersIcon } from "../icons";
 import { Cover } from "../ui/cover";
 
 interface Entry {
@@ -146,7 +145,7 @@ export function QueuePanel() {
             }
           }}
         >
-          <GripVertical size={18} />
+          <GripIcon size={18} />
         </button>}
       </div>
     ));
@@ -158,7 +157,7 @@ export function QueuePanel() {
       <div className="relative flex h-full w-full animate-slide-up flex-col bg-surface md:mr-2 md:w-[380px] md:animate-fade-in md:rounded-lg md:shadow-float">
         <div className="flex items-center justify-between px-4 pb-2 pt-[max(16px,env(safe-area-inset-top))] md:pt-4">
           <h2 className="flex flex-1 items-center gap-3 text-lg font-bold">{jam ? "Jam queue" : "Queue"}
-            {jam && <button type="button" aria-label="Jam details" className={actionClass} onClick={() => setJamOpen(true)}><Users size={18} /></button>}
+            {jam && <button type="button" aria-label="Jam details" className={actionClass} onClick={() => setJamOpen(true)}><UsersIcon size={18} /></button>}
           </h2>
           <button type="button" onClick={() => st().setView("none")} aria-label="Close" className={actionClass}>
             <CloseIcon size={18} />

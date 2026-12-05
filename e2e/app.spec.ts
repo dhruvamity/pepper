@@ -37,14 +37,13 @@ for (const mobile of [false, true]) {
       release();
       await playing(page, data.ids[2]);
       if (mobile) await page.getByRole("button", { name: /Now playing:.*Open player/ }).click();
-      await page.getByRole("button", { name: "Pause", exact: true }).first().click();
-      const seek = mobile
-        ? page.getByRole("dialog", { name: "Now playing" }).getByRole("slider", { name: "Seek", exact: true })
-        : page.getByRole("slider", { name: "Seek", exact: true }).first();
+      // On phones the full-screen player covers the page, so its own controls are the ones to use.
+      const player = mobile ? page.getByRole("dialog", { name: "Now playing" }) : page;
+      await player.getByRole("button", { name: "Pause", exact: true }).first().click();
+      const seek = player.getByRole("slider", { name: "Seek", exact: true }).first();
       await seek.focus();
       for (let i = 0; i < 40; i++) await seek.press("ArrowRight");
       await expect.poll(() => page.evaluate(() => window.testAudio[0].currentTime)).toBeGreaterThan(8.5);
-      const player = mobile ? page.getByRole("dialog", { name: "Now playing" }) : page;
       await player.getByRole("button", { name: "Play", exact: true }).first().click();
       await playing(page, data.ids[2]);
       if (mobile) await page.getByRole("button", { name: "Close now playing" }).click();
