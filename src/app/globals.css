@@ -463,3 +463,21 @@ h2 {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* iOS Safari zooms the whole page into a text field smaller than 16px when it gets focus.
+ * On touch screens, text fields stay at 16px; unlayered, so it wins over the size utilities. */
+@media (pointer: coarse) {
+  input:not([type]),
+  input[type="text"],
+  input[type="search"],
+  input[type="email"],
+  input[type="password"],
+  input[type="url"],
+  input[type="tel"],
+  input[type="number"],
+  input[type="date"],
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
