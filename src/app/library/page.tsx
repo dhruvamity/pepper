@@ -37,7 +37,7 @@ function Row({ item }: { item: Item }) {
       {item.images ? (
         <Collage images={item.images} className="h-16 w-16 shrink-0" />
       ) : (
-        <Cover image={item.image} className="h-16 w-16 shrink-0" rounded={item.kind === "artist" ? "rounded-full" : "rounded"} kind={item.kind === "artist" ? "artist" : "track"} />
+        <Cover image={item.image} className="h-16 w-16 shrink-0" rounded={item.kind === "artist" ? "rounded-full" : "rounded-cover"} kind={item.kind === "artist" ? "artist" : "track"} />
       )}
       <div className="min-w-0 flex-1">
         <div className={`truncate text-base ${active ? "text-accent" : "text-white"}`}>{item.title}</div>
@@ -184,7 +184,7 @@ export default function LibraryPage() {
             </div>
             {likedIds.length > 0 && (
               <div className={`absolute bottom-5 right-5 transition-all ${likedPb.isPlaying ? "opacity-100" : "translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100"}`}>
-                <PlayButton size={56} playing={likedPb.isPlaying} onClick={likedPb.toggle} />
+                <PlayButton playing={likedPb.isPlaying} onClick={likedPb.toggle} />
               </div>
             )}
           </Link>

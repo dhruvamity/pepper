@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePlayer } from "@/lib/client/player/store";
 import { formatDuration } from "@/lib/util";
 import { NextIcon, PauseIcon, PlayIcon, PrevIcon, RepeatIcon, ShuffleIcon } from "../icons";
+import { cx } from "../kit/cx";
 import { IconButton } from "../ui/play-button";
 
 export function SeekBar({ compact, thumb }: { compact?: boolean; thumb?: boolean }) {
@@ -35,7 +36,7 @@ export function SeekBar({ compact, thumb }: { compact?: boolean; thumb?: boolean
   };
   return (
     <div className={`flex w-full items-center gap-2 ${compact ? "" : "flex-col"}`}>
-      {compact && <span className="w-10 text-right text-xs tabular-nums text-subdued">{formatDuration(value)}</span>}
+      {compact && <span className="w-10 text-right font-mono text-[11px] tabular-nums text-subdued">{formatDuration(value)}</span>}
       <input
         type="range"
         aria-label="Seek"
@@ -70,9 +71,9 @@ export function SeekBar({ compact, thumb }: { compact?: boolean; thumb?: boolean
         style={{ "--pct": `${pct}%` } as React.CSSProperties}
       />
       {compact ? (
-        <span className="w-10 text-xs tabular-nums text-subdued">{formatDuration(duration)}</span>
+        <span className="w-10 font-mono text-[11px] tabular-nums text-subdued">{formatDuration(duration)}</span>
       ) : (
-        <div className="flex w-full justify-between text-xs tabular-nums text-subdued">
+        <div className="flex w-full justify-between font-mono text-[11px] tabular-nums text-subdued">
           <span>{formatDuration(value)}</span>
           <span>{duration > 0 ? `-${formatDuration(Math.max(0, duration - value))}` : "0:00"}</span>
         </div>
@@ -89,31 +90,35 @@ export function TransportControls({ size = "md" }: { size?: "md" | "lg" }) {
   const hasTrack = usePlayer((s) => Boolean(s.currentId));
   const st = usePlayer.getState;
   const big = size === "lg";
+  // On phones the full-screen player shows shuffle and repeat as pill toggles instead.
+  const side = big ? "max-md:hidden" : undefined;
   return (
-    <div className={`flex items-center ${big ? "w-full justify-between" : "gap-4"}`}>
-      <IconButton label={shuffle ? "Disable shuffle" : "Enable shuffle"} active={shuffle} onClick={() => st().setShuffle(!shuffle)}>
-        <ShuffleIcon size={big ? 26 : 16} />
+    <div className={cx("flex items-center", big ? "w-full justify-between max-md:justify-center max-md:gap-8" : "gap-3")}>
+      <IconButton large={big} label={shuffle ? "Disable shuffle" : "Enable shuffle"} active={shuffle} onClick={() => st().setShuffle(!shuffle)} className={side}>
+        <ShuffleIcon size={big ? 26 : 17} />
       </IconButton>
-      <IconButton label="Previous" onClick={() => st().prev()} className="text-white">
-        <PrevIcon size={big ? 34 : 16} className="text-white" />
+      <IconButton large={big} label="Previous" onClick={() => st().prev()} className="text-essential!">
+        <PrevIcon size={big ? 32 : 17} />
       </IconButton>
       <button
         type="button"
+        data-ow-hover="off"
         aria-label={playing ? "Pause" : "Play"}
         disabled={!hasTrack}
         onClick={() => st().toggle()}
-        className={`relative flex items-center justify-center rounded-full bg-white text-black transition hover:scale-105 active:scale-95 disabled:opacity-50 ${
-          big ? "h-16 w-16" : "h-8 w-8"
-        }`}
+        className={cx(
+          "ow-press relative flex shrink-0 items-center justify-center rounded-full bg-accent text-on-accent hover:bg-accent-hover disabled:opacity-40",
+          big ? "h-[72px] w-[72px]" : "h-9 w-9",
+        )}
       >
-        {playing ? <PauseIcon size={big ? 26 : 16} /> : <PlayIcon size={big ? 26 : 16} />}
-        {buffering && playing && <span className="absolute inset-0 animate-spin rounded-full border-2 border-black/10 border-t-accent" />}
+        {playing ? <PauseIcon size={big ? 30 : 17} /> : <PlayIcon size={big ? 30 : 17} />}
+        {buffering && playing && <span className="absolute -inset-1 animate-spin rounded-full border-2 border-transparent border-t-accent" />}
       </button>
-      <IconButton label="Next" onClick={() => st().next()}>
-        <NextIcon size={big ? 34 : 16} className="text-white" />
+      <IconButton large={big} label="Next" onClick={() => st().next()} className="text-essential!">
+        <NextIcon size={big ? 32 : 17} />
       </IconButton>
-      <IconButton label={repeat === "off" ? "Enable repeat" : repeat === "all" ? "Enable repeat one" : "Disable repeat"} active={repeat !== "off"} onClick={() => st().cycleRepeat()}>
-        <RepeatIcon one={repeat === "one"} size={big ? 26 : 16} />
+      <IconButton large={big} label={repeat === "off" ? "Enable repeat" : repeat === "all" ? "Enable repeat one" : "Disable repeat"} active={repeat !== "off"} onClick={() => st().cycleRepeat()} className={side}>
+        <RepeatIcon one={repeat === "one"} size={big ? 26 : 17} />
       </IconButton>
     </div>
   );

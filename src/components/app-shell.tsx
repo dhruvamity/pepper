@@ -22,7 +22,9 @@ import { MiniPlayer } from "./player/mini-player";
 import { NowPlaying } from "./player/now-playing";
 import { PlayerBar } from "./player/player-bar";
 import { QueuePanel } from "./player/queue-panel";
-import { AddToPlaylistSheet, CreditsSheet, TrackMenuSheet } from "./ui/global-sheets";
+import { AddToPlaylistSheet } from "./ui/sheets/add-to-playlist";
+import { CreditsSheet } from "./ui/sheets/credits";
+import { TrackMenuSheet } from "./ui/sheets/track-menu";
 import { Toaster } from "./ui/toaster";
 
 const PUBLIC = ["/login"];
@@ -108,12 +110,12 @@ function SignedIn({ children, bare, path }: { children: React.ReactNode; bare: b
   }
   return (
     <AlexaPlaybackProvider>
-      <div className="flex h-dvh flex-col bg-chrome">
+      <div className="relative flex h-dvh flex-col bg-chrome">
         <div className="flex min-h-0 flex-1">
           <Sidebar />
           <main ref={setMain} id="main" className="scroll-area relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-surface md:mr-2 md:mt-2 md:rounded-card md:shadow-rim">
             <ScrollCtx.Provider value={main}>{children}</ScrollCtx.Provider>
-            <div className="h-[calc(var(--mini-player-h)+var(--bottom-nav-h)+env(safe-area-inset-bottom)+20px)] md:h-10" aria-hidden="true" />
+            <div className="h-[calc(var(--mini-player-h)+var(--bottom-nav-h)+env(safe-area-inset-bottom)+20px)] md:h-[calc(var(--player-bar-h)+16px)]" aria-hidden="true" />
           </main>
         </div>
         <PlayerBar />

@@ -37,7 +37,7 @@ export function Sidebar() {
   const ctx = usePlayer((s) => s.context);
   const playing = usePlayer((s) => s.playing);
   return (
-    <aside className="hidden w-[248px] shrink-0 flex-col pt-6 md:flex lg:w-[272px]">
+    <aside className="hidden w-[248px] shrink-0 flex-col pb-[var(--player-bar-h)] pt-6 md:flex lg:w-[272px]">
       <ModeSwitcher />
       <nav className="flex flex-col gap-0.5 px-4" aria-label="Main">
         <NavLink href="/" label="Home" active={path === "/"} icon={<HomeIcon size={22} filled={path === "/"} />} />

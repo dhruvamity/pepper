@@ -34,12 +34,6 @@ const BACKLOG: Record<string, number> = {
   "src/app/stats/page.tsx": 1,
   "src/app/track/[id]/page.tsx": 1,
   "src/components/admin/track-form.tsx": 1,
-  "src/components/player/jam-panel.tsx": 3,
-  "src/components/player/lyrics.tsx": 1,
-  "src/components/player/mini-player.tsx": 1,
-  "src/components/player/now-playing.tsx": 2,
-  "src/components/ui/cover.tsx": 2,
-  "src/components/ui/media.tsx": 3,
 };
 
 const HEX = /(?<![&\w])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g;

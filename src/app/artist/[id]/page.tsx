@@ -58,7 +58,7 @@ export default function ArtistPage() {
       </div>
       <div style={{ background: `linear-gradient(180deg, ${shade(color, 0.6)} 0%, #121212 240px)` }}>
         <div className="flex items-center gap-6 px-4 py-5 sm:px-6">
-          <PlayButton size={56} playing={pb.isPlaying} onClick={pb.toggle} />
+          <PlayButton playing={pb.isPlaying} onClick={pb.toggle} />
           <button
             type="button"
             onClick={() => toggleFollow(id)}

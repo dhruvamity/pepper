@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import type { ImageSet } from "@/lib/types";
-import { mediaUrl } from "@/lib/util";
+import { glowHue, mediaUrl } from "@/lib/util";
 import { ArtistIcon, MusicNoteIcon } from "../icons";
+import { mix } from "../kit/color";
+import { cx } from "../kit/cx";
 
-/** Artwork with graceful fallback (gradient + note) when a file has no embedded cover. */
+/** Artwork with a graceful fallback (a tint of the track's colour) when a file has no embedded cover. */
 export function Cover({
   image,
   size = "sm",
   alt = "",
   className = "",
-  rounded = "rounded",
+  rounded = "rounded-cover",
   kind = "track",
   eager,
 }: {
@@ -28,10 +30,11 @@ export function Cover({
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = image ? mediaUrl(size === "lg" ? image.lg : image.sm) : undefined;
   const visibleSrc = src && failedSrc !== src ? src : undefined;
+  const hue = image?.color ? glowHue(image.color) : undefined;
   return (
     <div
-      className={`relative overflow-hidden bg-elevated ${rounded} ${className}`}
-      style={!visibleSrc ? { background: `linear-gradient(135deg, ${image?.color ?? "#333"}, #181818)` } : undefined}
+      className={cx("relative block overflow-hidden bg-elevated", rounded, className)}
+      style={!visibleSrc && hue ? { backgroundImage: `linear-gradient(135deg, ${mix(hue, 55, "var(--color-elevated)")}, var(--color-surface))` } : undefined}
     >
       {visibleSrc ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -54,11 +57,11 @@ export function Cover({
 }
 
 /** 2x2 collage used for mixes and playlists (falls back to one cover). */
-export function Collage({ images, className = "", rounded = "rounded" }: { images: (ImageSet | undefined)[]; className?: string; rounded?: string }) {
+export function Collage({ images, className = "", rounded = "rounded-cover" }: { images: (ImageSet | undefined)[]; className?: string; rounded?: string }) {
   const list = images.filter(Boolean) as ImageSet[];
   if (list.length < 4) return <Cover image={list[0]} className={className} rounded={rounded} />;
   return (
-    <div className={`grid grid-cols-2 grid-rows-2 overflow-hidden ${rounded} ${className}`}>
+    <div className={cx("grid grid-cols-2 grid-rows-2 overflow-hidden", rounded, className)}>
       {list.slice(0, 4).map((img, i) => (
         <Cover key={i} image={img} rounded="" className="h-full w-full" />
       ))}

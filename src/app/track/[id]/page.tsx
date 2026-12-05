@@ -8,7 +8,7 @@ import { LyricsView, useLyrics } from "@/components/player/lyrics";
 import { Section } from "@/components/ui/cards";
 import { CollectionHeader, CollectionTopBar, EmptyState, PageSkeleton } from "@/components/ui/collection";
 import { Cover } from "@/components/ui/cover";
-import { AudioFeatureBars } from "@/components/ui/global-sheets";
+import { AudioFeatureBars } from "@/components/ui/audio-features";
 import { AlbumCard } from "@/components/ui/media";
 import { PlayButton } from "@/components/ui/play-button";
 import { TrackRow } from "@/components/ui/track-row";
@@ -54,7 +54,7 @@ export default function TrackPage() {
         kind="Song"
         title={t.title}
         description={t.subtitle}
-        art={<Cover image={t.cover} size="lg" eager className="aspect-square w-full" rounded="rounded" />}
+        art={<Cover image={t.cover} size="lg" eager className="aspect-square w-full" />}
         meta={
           <>
             {artist && <Cover image={artistImage(artist)} className="mr-1 h-6 w-6" rounded="rounded-full" kind="artist" />}
@@ -76,7 +76,7 @@ export default function TrackPage() {
         }
       />
       <div className="flex items-center gap-6 px-4 py-5 sm:px-6">
-        <PlayButton size={56} playing={playing} onClick={play} />
+        <PlayButton playing={playing} onClick={play} />
         <button type="button" onClick={() => toggleLike(t.id)} aria-label={isLiked(t.id) ? "Remove from Liked Songs" : "Save to Liked Songs"} className={isLiked(t.id) ? "text-accent" : "text-subdued hover:text-white"}>
           <HeartIcon filled={isLiked(t.id)} size={32} />
         </button>
@@ -90,13 +90,13 @@ export default function TrackPage() {
           <h2 className="mb-4 text-2xl font-bold">Lyrics</h2>
           {lyrics && (lyrics.plain || lyrics.synced?.length) ? (
             <div className="max-h-[480px] overflow-hidden rounded-xl p-5" style={{ backgroundColor: color }}>
-              <LyricsView trackId={t.id} lyrics={lyrics} compact color={color} />
+              <LyricsView trackId={t.id} lyrics={lyrics} compact />
             </div>
           ) : (
             <p className="text-subdued">{full ? "Lyrics aren't available for this song yet." : "Loading…"}</p>
           )}
         </section>
-        <aside className="space-y-4">
+        <div className="space-y-4">
           {artist && (
             <Link href={`/artist/${artist.id}`} className="flex items-center gap-4 rounded-lg p-2 transition-colors hover:bg-white/10">
               <Cover image={artistImage(artist)} className="h-20 w-20 shrink-0" rounded="rounded-full" kind="artist" />
@@ -112,7 +112,7 @@ export default function TrackPage() {
               <AudioFeatureBars f={t.features} />
             </div>
           )}
-        </aside>
+        </div>
       </div>
 
       {similar.length > 0 && (

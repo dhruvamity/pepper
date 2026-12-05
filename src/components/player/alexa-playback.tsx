@@ -23,19 +23,29 @@ export function useAlexaPlayback() {
 
 export function AlexaPlaybackProvider({ children }: { children: React.ReactNode }) {
   const { data } = useSWR<{ speakers: AlexaSpeaker[]; setupMessage?: string }>(endpoint, fetcher);
-  const [song, setSong] = useState<Song | null>(null);
+  // The last song stays while the picker animates out.
+  const [picker, setPicker] = useState<{ song: Song; open: boolean } | null>(null);
   const speakers = data?.speakers ?? [];
   const available = speakers.length > 0 || Boolean(data?.setupMessage);
 
   return (
-    <AlexaPlayback.Provider value={{ available, open: setSong }}>
+    <AlexaPlayback.Provider value={{ available, open: (song) => setPicker({ song, open: true }) }}>
       {children}
-      {song && <AlexaSpeakerPicker key={song.id} song={song} speakers={speakers} setupMessage={data?.setupMessage} onClose={() => setSong(null)} />}
+      {picker && (
+        <AlexaSpeakerPicker
+          key={picker.song.id}
+          open={picker.open}
+          song={picker.song}
+          speakers={speakers}
+          setupMessage={data?.setupMessage}
+          onClose={() => setPicker((p) => p && { ...p, open: false })}
+        />
+      )}
     </AlexaPlayback.Provider>
   );
 }
 
-function AlexaSpeakerPicker({ song, speakers, setupMessage, onClose }: { song: Song; speakers: AlexaSpeaker[]; setupMessage?: string; onClose: () => void }) {
+function AlexaSpeakerPicker({ open, song, speakers, setupMessage, onClose }: { open: boolean; song: Song; speakers: AlexaSpeaker[]; setupMessage?: string; onClose: () => void }) {
   const [sending, setSending] = useState<AlexaSpeaker | null>(null);
   const [error, setError] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -67,28 +77,32 @@ function AlexaSpeakerPicker({ song, speakers, setupMessage, onClose }: { song: S
   }
 
   return (
-    <Sheet open onClose={() => { if (!request.current) onClose(); }} label="Play on Alexa">
-      <div className="border-b border-white/10 px-5 py-4">
-        <h2 className="text-lg font-bold text-white">Play on Alexa</h2>
-        <p className="truncate text-sm text-subdued">{song.title}</p>
+    <Sheet open={open} onClose={() => { if (!request.current) onClose(); }} label="Play on Alexa">
+      <div className="px-5 pb-3 pt-4">
+        <p className="eyebrow">Play on Alexa</p>
+        <h2 className="truncate text-xl font-semibold">{song.title}</h2>
       </div>
-      <div className="py-2" aria-busy={Boolean(sending)}>
+      <ul className="space-y-2 px-3 pb-2" aria-busy={Boolean(sending)}>
         {speakers.map((speaker) => {
           const needsFlow = speaker.maxDurationMs !== undefined && song.durationMs > speaker.maxDurationMs;
           return (
-            <button key={speaker.id} type="button" disabled={Boolean(sending) || needsFlow} onClick={() => void send(speaker)} className="flex w-full items-center gap-4 px-5 py-3 text-left font-medium text-white hover:bg-white/10 disabled:opacity-50">
-              <SpeakerIcon className="shrink-0 text-subdued" size={20} />
-              <span className="min-w-0">
-                <span className="block truncate">{speaker.name}</span>
-                {needsFlow && <span className="block text-xs text-subdued">Set up Long audio Flow “Pepper: {speaker.id}” for this song.</span>}
-              </span>
-            </button>
+            <li key={speaker.id}>
+              <button type="button" disabled={Boolean(sending) || needsFlow} onClick={() => void send(speaker)} className="flex w-full items-center gap-3 rounded-control bg-well p-3 text-left font-medium text-essential shadow-[inset_0_0_0_1px_var(--color-hair)] disabled:opacity-50">
+                <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sel">
+                  <SpeakerIcon size={20} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate">{speaker.name}</span>
+                  {needsFlow && <span className="block text-xs text-subdued">Set up Long audio Flow “Pepper: {speaker.id}” for this song.</span>}
+                </span>
+              </button>
+            </li>
           );
         })}
-        {!speakers.length && <p className="px-5 py-3 text-sm text-subdued">{setupMessage ?? "No Alexa speakers are available."}</p>}
-      </div>
+        {!speakers.length && <li className="px-2 py-3 text-sm text-subdued">{setupMessage ?? "No Alexa speakers are available."}</li>}
+      </ul>
       {sending && <p role="status" className="px-5 pb-4 text-sm text-subdued">Sending to {sending.name}…</p>}
-      {error && <p role="alert" className="px-5 pb-4 text-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="mx-3 mb-3 rounded-control bg-danger/15 px-3 py-2.5 text-sm text-danger">{error}</p>}
     </Sheet>
   );
 }

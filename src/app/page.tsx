@@ -75,7 +75,7 @@ function SectionView({ section }: { section: HomeSection }) {
       );
     }
     return (
-      <Section title={section.title} subtitle={section.subtitle}>
+      <Section title={section.title} subtitle={section.subtitle} limit={12}>
         {ids.map((id, i) => (
           <TrackCard key={id} track={catalog.byId.get(id)!} list={ids} index={i} ctx={ctx} reason={section.reasons?.[id]} />
         ))}
@@ -86,7 +86,7 @@ function SectionView({ section }: { section: HomeSection }) {
     const albums = (section.items as string[]).map((id) => catalog.albums.get(id)).filter(Boolean);
     if (!albums.length) return null;
     return (
-      <Section title={section.title}>
+      <Section title={section.title} limit={12}>
         {albums.map((a) => (
           <AlbumCard key={a!.id} album={a!} />
         ))}
@@ -108,7 +108,7 @@ function SectionView({ section }: { section: HomeSection }) {
     const artists = (section.items as string[]).map((id) => catalog.artists.get(id)).filter(Boolean);
     if (!artists.length) return null;
     return (
-      <Section title={section.title}>
+      <Section title={section.title} limit={12}>
         {artists.map((a) => (
           <ArtistCard key={a!.id} artist={a!} />
         ))}

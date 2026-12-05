@@ -62,17 +62,17 @@ export function TopBar({
           </>
         )}
         <div className="flex min-w-0 flex-1 items-center gap-3 transition-opacity" style={{ opacity: title ? p : 1 }}>
-          {onPlay && title && p > 0.5 && <PlayButton size={40} playing={playing} onClick={onPlay} />}
+          {onPlay && title && p > 0.5 && <PlayButton size="sm" playing={playing} onClick={onPlay} />}
           {title ? <span className="truncate font-display text-xl font-semibold sm:text-2xl">{title}</span> : children}
         </div>
         <button
           type="button"
           onClick={() => openProfile(true)}
-          className="ow-tap hidden items-center gap-2 rounded-full bg-chrome/60 p-0.5 pr-3 text-sm font-semibold shadow-rim md:flex"
+          className="ow-tap hidden shrink-0 rounded-full bg-chrome/60 p-0.5 shadow-rim md:flex"
           aria-label="Account"
+          title={user?.name}
         >
           <Avatar size={28} />
-          <span aria-hidden className="max-w-[140px] truncate">{user?.name}</span>
         </button>
       </div>
     </div>

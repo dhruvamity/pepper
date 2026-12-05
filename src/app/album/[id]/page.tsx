@@ -36,7 +36,7 @@ export default function AlbumPage() {
         kind={album.kind}
         title={album.title}
         description={album.film && !album.title.includes(album.film) ? `From the film ${album.film}` : undefined}
-        art={<Cover image={album.cover} size="lg" eager className="aspect-square w-full" rounded="rounded" />}
+        art={<Cover image={album.cover} size="lg" eager className="aspect-square w-full" />}
         meta={
           <>
             {owner && <Cover image={artistImage(owner)} className="mr-1 h-6 w-6" rounded="rounded-full" kind="artist" />}

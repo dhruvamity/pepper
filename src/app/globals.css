@@ -45,6 +45,11 @@
   --color-cat-rain: #56c7f5;
   --color-cat-momentum: #ff9142;
 
+  /* Play button sizes */
+  --spacing-play-sm: 2.5rem;
+  --spacing-play-md: 3rem;
+  --spacing-play-lg: 3.5rem;
+
   --font-sans: var(--ow-font-text);
   --font-display: var(--ow-font-display);
   --font-mono: var(--ow-font-mono);
@@ -268,6 +273,22 @@ body {
     font-variant-numeric: tabular-nums;
   }
 
+  /* The desktop player dock: a translucent plate that blurs the page scrolling under it. */
+  .ow-plate.ow-dock {
+    background-color: transparent;
+    background-image: linear-gradient(180deg, color-mix(in oklab, var(--color-elevated) 76%, transparent), color-mix(in oklab, var(--color-surface) 86%, transparent));
+    -webkit-backdrop-filter: blur(26px) saturate(1.5);
+    backdrop-filter: blur(26px) saturate(1.5);
+  }
+
+  /* A short press, for Play: the one control that moves instead of only lighting up. */
+  .ow-press {
+    transition: scale 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), background-color 0.16s ease;
+  }
+  .ow-press:active:not(:disabled) {
+    scale: 0.92;
+  }
+
   /* Inset text field */
   .field {
     width: 100%;
@@ -416,11 +437,6 @@ h2 {
 }
 .safe-top {
   padding-top: env(safe-area-inset-top);
-}
-
-/* Header gradient used on album / artist / playlist pages */
-.page-gradient {
-  background-image: linear-gradient(to bottom, var(--hdr) 0%, color-mix(in srgb, var(--hdr) 45%, var(--color-surface)) 60%, var(--color-surface) 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

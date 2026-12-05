@@ -55,7 +55,7 @@ function TopResult({ type, id }: { type: "track" | "artist" | "album" | "playlis
       {playlist ? (
         <Collage images={playlist.trackIds.slice(0, 4).map((t) => catalog?.byId.get(t)?.cover)} className="h-24 w-24 shadow-cover" />
       ) : (
-        <Cover image={image} className="h-24 w-24 shadow-cover" rounded={artist ? "rounded-full" : "rounded"} kind={artist ? "artist" : "track"} />
+        <Cover image={image} className="h-24 w-24 shadow-cover" rounded={artist ? "rounded-full" : "rounded-cover"} kind={artist ? "artist" : "track"} />
       )}
       <div>
         <div className="truncate text-3xl font-bold">{title}</div>
@@ -65,7 +65,7 @@ function TopResult({ type, id }: { type: "track" | "artist" | "album" | "playlis
         </div>
       </div>
       <div className="absolute bottom-5 right-5 translate-y-2 opacity-0 transition-all group-hover:translate-y-0 group-hover:opacity-100">
-        <PlayButton size={48} playing={pb.isPlaying} onClick={pb.toggle} />
+        <PlayButton size="md" playing={pb.isPlaying} onClick={pb.toggle} />
       </div>
     </Link>
   );

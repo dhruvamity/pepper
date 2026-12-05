@@ -7,14 +7,14 @@ export function PersonAvatar({ name, src, size = 40, hue = "var(--color-accent)"
   return (
     <span
       aria-hidden
-      className={cx("grid shrink-0 place-items-center overflow-hidden rounded-full font-bold", className)}
+      // The initials are drawn by CSS: decoration, never part of a control's visible text.
+      data-initials={src ? undefined : initials}
+      className={cx("grid shrink-0 place-items-center overflow-hidden rounded-full font-bold after:content-[attr(data-initials)]", className)}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.38), color: mix(hue, 22, "black"), backgroundColor: mix(hue, 82, "white") }}
     >
-      {src ? (
+      {src && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" referrerPolicy="no-referrer" width={size} height={size} className="h-full w-full object-cover" />
-      ) : (
-        initials
       )}
     </span>
   );
