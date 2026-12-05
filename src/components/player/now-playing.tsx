@@ -1,7 +1,7 @@
 "use client";
 
-import { Users } from "lucide-react";
-import { setJamOpen, useJam } from "@/lib/client/jam";
+import { Speaker, Users } from "lucide-react";
+import { jamButtonLabel, setJamOpen, useJam } from "@/lib/client/jam";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -16,6 +16,7 @@ import { formatCount, shade } from "@/lib/util";
 import { ChevronDownIcon, HeartIcon, MoreIcon, QueueIcon, ShareIcon } from "../icons";
 import { Cover } from "../ui/cover";
 import { ArtistLinks } from "../ui/track-row";
+import { useAlexaPlayback } from "./alexa-playback";
 import { Marquee, SeekBar, TransportControls } from "./controls";
 import { LyricsView, useLyrics } from "./lyrics";
 
@@ -36,7 +37,8 @@ const CONTEXT_LABEL: Record<string, string> = {
 };
 
 export function NowPlaying() {
-  const jam = useJam((s) => s.room);
+  const alexa = useAlexaPlayback();
+  const jam = useJam(jamButtonLabel);
   const view = usePlayer((s) => s.view);
   const id = usePlayer((s) => s.currentId);
   const context = usePlayer((s) => s.context);
@@ -126,7 +128,12 @@ export function NowPlaying() {
               <button type="button" aria-label="Share" onClick={() => shareLink(`/track/${t.id}`, t.title)} className="flex h-10 w-10 items-center justify-center hover:text-white">
                 <ShareIcon size={20} />
               </button>
-              <button type="button" aria-label="Jam" onClick={() => setJamOpen(true)} className={`flex h-10 w-10 items-center justify-center hover:text-white ${jam ? "text-accent" : ""}`}>
+              {alexa.available && (
+                <button type="button" aria-label="Play on Alexa" onClick={() => alexa.open(t)} className="flex h-10 w-10 items-center justify-center hover:text-white">
+                  <Speaker size={20} />
+                </button>
+              )}
+              <button type="button" aria-label={jam} onClick={() => setJamOpen(true)} className={`flex h-10 w-10 items-center justify-center hover:text-white ${jam !== "Jam" ? "text-accent" : ""}`}>
                 <Users size={20} />
               </button>
               <button type="button" aria-label="Queue" onClick={() => usePlayer.getState().setView("queue")} className="flex h-10 w-10 items-center justify-center hover:text-white">

@@ -74,6 +74,41 @@ for (const mobile of [false, true]) {
       expect(errors).toEqual([]);
     } finally { await context.close(); }
   });
+
+  test(`${mobile ? "mobile" : "desktop"}: sends the current song to the selected Alexa speaker`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 720 }, isMobile: mobile, hasTouch: mobile });
+    await authenticate(context, data.listener);
+    const page = await context.newPage();
+    let acceptPlayback = false;
+    const requests: unknown[] = [];
+    await page.route("**/api/alexa", async (route) => {
+      if (route.request().method() === "GET") {
+        await route.fulfill({ json: { speakers: [{ id: "1234", name: "Bedroom Echo Dot" }, { id: "5678", name: "Kitchen Echo Dot" }] } });
+        return;
+      }
+      requests.push(route.request().postDataJSON());
+      await route.fulfill(acceptPlayback
+        ? { status: 202, json: { accepted: true } }
+        : { status: 502, json: { error: "The Echo could not be reached" } });
+    });
+    try {
+      await page.goto(origin + `/playlist/${data.a.id}`);
+      await page.getByRole("button", { name: `Play ${data.a.name}`, exact: true }).first().click();
+      await playing(page, data.ids[0]);
+      if (mobile) await page.getByRole("button", { name: /Now playing:.*Open player/ }).click();
+      await page.getByRole("button", { name: "Play on Alexa", exact: true }).click();
+      const picker = page.getByRole("dialog", { name: "Play on Alexa" });
+      await picker.getByRole("button", { name: "Kitchen Echo Dot" }).click();
+      await expect(picker.getByRole("alert")).toHaveText("The Echo could not be reached");
+      await playing(page, data.ids[0]);
+
+      acceptPlayback = true;
+      await picker.getByRole("button", { name: "Bedroom Echo Dot" }).click();
+      await expect(picker).toBeHidden();
+      await expect.poll(() => page.evaluate(() => window.testAudio[0].paused)).toBe(true);
+      expect(requests).toEqual([{ trackId: data.ids[0], speakerId: "5678" }, { trackId: data.ids[0], speakerId: "1234" }]);
+    } finally { await context.close(); }
+  });
 }
 
 test("failed and stale stream/radio/autoplay responses never resume the old playlist", async ({ context, page }) => {
@@ -156,8 +191,14 @@ test("contact privacy, listening activity, Jam requests and collaborative playli
   await api("/api/connections", outsider, { userId: aliceMe.user.uid }, "POST");
   await api("/api/connections", bob, { userId: aliceMe.user.uid, action: "accept" }, "PATCH");
 
-  const hidden = await api("/api/listening-activity", bob, { trackId: data.ids[0], playing: true, positionMs: 1200 }, "POST");
-  expect(hidden.shared).toBe(false);
+  expect(bobMe.user).toMatchObject({ activitySharing: true, activityAudience: "contacts" });
+  await api("/api/connections", outsider, { userId: bobMe.user.uid }, "POST");
+  const activity = { trackId: data.ids[0], playing: true, positionMs: 1200 };
+  expect((await api("/api/listening-activity", bob, activity, "POST")).shared).toBe(true);
+  expect((await api("/api/connections", alice)).connections.find((c: { user: { uid: string } }) => c.user.uid === bobMe.user.uid).activity).toMatchObject(activity);
+  expect((await api("/api/connections", outsider)).connections.find((c: { user: { uid: string } }) => c.user.uid === bobMe.user.uid).activity).toBeNull();
+  await api("/api/me/privacy", bob, { activitySharing: false, activityAudience: "contacts", activityVisibleTo: [] }, "PATCH");
+  expect((await api("/api/listening-activity", bob, activity, "POST")).shared).toBe(false);
   expect((await api("/api/connections", alice)).connections.find((c: { user: { uid: string } }) => c.user.uid === bobMe.user.uid).activity).toBeNull();
   await api("/api/me/privacy", bob, { activitySharing: true, activityVisibleTo: [aliceMe.user.uid] }, "PATCH");
   await api("/api/listening-activity", bob, { trackId: data.ids[0], playing: true, positionMs: 1200 }, "POST");
@@ -170,9 +211,11 @@ test("contact privacy, listening activity, Jam requests and collaborative playli
   await api(`/api/jam-requests/${request.id}`, alice, { action: "accept" }, "PATCH", 404);
   const accepted = await api(`/api/jam-requests/${request.id}`, bob, { action: "accept" }, "PATCH");
   const jamId = accepted.snapshot.jam.id;
-  expect(accepted.snapshot.jam).toMatchObject({ hostUid: bobMe.user.uid, members: [{ uid: bobMe.user.uid }, { uid: aliceMe.user.uid }], playback: { track: { id: data.ids[0] }, playing: true } });
+  expect(accepted.snapshot.jam).toMatchObject({ hostUid: bobMe.user.uid, members: [{ uid: bobMe.user.uid }], playback: { track: { id: data.ids[0] }, playing: true } });
+  await api(`/api/jams/${jamId}`, alice, { type: "join" }, "POST");
   expect((await jamSnapshot(jamId, alice)).members.map((member: { uid: string }) => member.uid)).toContain(aliceMe.user.uid);
   await api(`/api/jams/${jamId}`, bob, { type: "leave" }, "POST");
+  expect((await api("/api/connections", alice)).jamRequests).toContainEqual(expect.objectContaining({ id: request.id, status: "expired" }));
 
   const declinedRequest = (await api("/api/jam-requests", alice, { toUid: bobMe.user.uid }, "POST", 201)).request;
   const declined = await api(`/api/jam-requests/${declinedRequest.id}`, bob, { action: "decline" }, "PATCH");
@@ -219,7 +262,7 @@ test("phone Friends page shares opt-in activity and joins an accepted Jam reques
     await alicePage.getByRole("button", { name: "Friends & Jams" }).click();
     await expect(alicePage).toHaveURL(`${origin}/friends`);
     await expect(alicePage.getByText("E2E Song One", { exact: false })).toBeVisible();
-    await alicePage.getByRole("button", { name: "Request Jam" }).click();
+    await alicePage.getByRole("button", { name: `Invite ${bob.user.name} to Jam` }).click();
     await expect(alicePage.getByText("Jam request sent to E2E Mobile Jam Receiver")).toBeVisible();
 
     await bobPage.goto(`${origin}/friends`);
@@ -262,8 +305,10 @@ for (const mobile of [false, true]) {
       await playing(alicePage, data.ids[0]);
       await Promise.all([alicePage.goto(origin + "/friends"), bobPage.goto(origin + "/friends")]);
       await ensureChecked(alicePage, "Share listening activity");
+      await alicePage.getByLabel("Visible to").selectOption("selected");
       await ensureChecked(alicePage, bob.user.name);
       await ensureChecked(bobPage, "Share listening activity");
+      await bobPage.getByLabel("Visible to").selectOption("selected");
       await ensureChecked(bobPage, alice.user.name);
       await expect.poll(async () => (await api("/api/me", alice)).user.activityVisibleTo).toContain(bobMe.user.uid);
       await expect.poll(async () => (await api("/api/me", bob)).user.activityVisibleTo).toContain(aliceMe.user.uid);
@@ -271,7 +316,7 @@ for (const mobile of [false, true]) {
       await alicePage.reload();
       await expect(alicePage.getByText(/Listening to E2E Song One/).first()).toBeVisible();
 
-      await alicePage.getByRole("button", { name: "Request Jam", exact: true }).click();
+      await alicePage.getByRole("button", { name: `Invite ${bob.user.name} to Jam`, exact: true }).click();
       await expect(alicePage.getByText(`Jam request sent to ${bob.user.name}`)).toBeVisible();
       await bobPage.reload();
       await bobPage.getByRole("button", { name: "Accept", exact: true }).click();
@@ -376,6 +421,58 @@ test("admin file upload through the UI becomes playable for a listener", async (
   await page.locator('input[type="file"]').first().setInputFiles({ name: "E2E Browser Upload.wav", mimeType: "audio/wav", buffer: tone(977) });
   await expect(page.getByText("E2E Browser Upload", { exact: true }).first()).toBeVisible();
   await expect.poll(async () => (await api("/api/catalog", data.listener)).tracks.some((t: { title: string }) => t.title.includes("E2E Browser Upload")), { timeout: 30000 }).toBe(true);
+});
+
+test("Jam invitations, tab close, reload and rejoin reconcile live membership", async ({ browser }) => {
+  test.setTimeout(65_000);
+  const host = await login("E2E Presence Host"), guest = await login("E2E Presence Guest");
+  await Promise.all([api("/api/me", host), api("/api/me", guest)]);
+  await Promise.all([api("/api/me/onboarding", host, { artistIds: [] }), api("/api/me/onboarding", guest, { artistIds: [] })]);
+  await api("/api/connections", host, { userId: guest.user.uid });
+  await api("/api/connections", guest, { userId: host.user.uid, action: "accept" }, "PATCH");
+
+  const hostContext = await browser.newContext(), guestContext = await browser.newContext();
+  try {
+    await Promise.all([authenticate(hostContext, host), authenticate(guestContext, guest)]);
+    const hostPage = await hostContext.newPage(), guestPage = await guestContext.newPage();
+    await hostPage.goto(`${origin}/friends`);
+    await hostPage.getByRole("button", { name: "Jam options" }).click();
+    await hostPage.getByRole("button", { name: "Start a Jam", exact: true }).click();
+    await hostPage.getByRole("link", { name: "Invite a friend" }).click();
+    await hostPage.getByRole("button", { name: `Invite ${guest.user.name} to Jam` }).click();
+    await expect(hostPage.getByRole("button", { name: `Invite pending for ${guest.user.name}` })).toBeDisabled();
+    await guestPage.goto(`${origin}/friends`);
+    await guestPage.getByRole("button", { name: "Accept", exact: true }).click();
+    await expect(guestPage.getByRole("heading", { name: "Participants (2)" })).toBeVisible();
+    await hostPage.getByRole("button", { name: "Open Jam", exact: true }).click();
+    await hostPage.getByRole("button", { name: "QR code", exact: true }).click();
+    const invite = await hostPage.getByRole("textbox", { name: "Jam invite link" }).inputValue();
+
+    await guestPage.reload();
+    await expect(guestPage.getByText("In a Jam · 2 participants")).toBeVisible();
+    await guestPage.close({ runBeforeUnload: true });
+    await expect(hostPage.getByRole("heading", { name: "Participants (1)" })).toBeVisible({ timeout: 18_000 });
+
+    const rejoin = await guestContext.newPage();
+    const staleId = "0".repeat(24);
+    await rejoin.addInitScript(({ uid, id }) => {
+      sessionStorage.setItem(`pepper.jam:${uid}`, JSON.stringify({ id, mode: "remote" }));
+    }, { uid: guest.user.uid, id: staleId });
+    await rejoin.route(`**/api/jams/${staleId}/events?**`, (route) => route.fulfill({ status: 503 }));
+    await rejoin.goto(invite);
+    await rejoin.getByRole("button", { name: "Listen on this device" }).click();
+    await expect(rejoin.getByRole("heading", { name: "Participants (2)" })).toBeVisible();
+    await rejoin.getByRole("link", { name: "Invite a friend" }).click();
+    await expect(rejoin.getByText("In a Jam · 2 participants")).toBeVisible();
+
+    await hostPage.close({ runBeforeUnload: true });
+    await expect(rejoin.getByText("You’re listening on your own.")).toBeVisible({ timeout: 18_000 });
+    await rejoin.getByRole("button", { name: "Jam options" }).click();
+    await rejoin.getByRole("button", { name: "Start a Jam", exact: true }).click();
+    await expect(rejoin.getByRole("heading", { name: "Participants (1)" })).toBeVisible();
+  } finally {
+    await Promise.all([hostContext.close(), guestContext.close()]);
+  }
 });
 
 test("three-person Jam synchronizes audio and enforces permissions, leave and end", async ({ browser }) => {

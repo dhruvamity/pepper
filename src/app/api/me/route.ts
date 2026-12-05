@@ -1,4 +1,5 @@
 import { requireUser } from "@/lib/server/auth";
+import { activityPrivacy } from "@/lib/activity";
 import { repo } from "@/lib/server/db";
 import { json, route } from "@/lib/server/http";
 import type { UserProfile } from "@/lib/types";
@@ -17,15 +18,13 @@ async function sync(req: Request) {
     createdAt: existing?.createdAt ?? now,
     lastSeenAt: now,
     onboarded: existing?.onboarded ?? false,
-    activitySharing: existing?.activitySharing ?? false,
-    activityVisibleTo: existing?.activityVisibleTo ?? [],
   };
   // Only write when something changed or once an hour, to save quota.
   if (!existing || now - existing.lastSeenAt > 3_600_000 || existing.name !== profile.name || existing.photoURL !== profile.photoURL) {
     await db.saveUser(profile);
   }
   const [library, playlists] = await Promise.all([db.getLibrary(u.uid), db.listPlaylists(u.uid)]);
-  return json({ user: { ...profile, isAdmin: u.isAdmin }, library, playlists });
+  return json({ user: { ...profile, ...activityPrivacy(existing), isAdmin: u.isAdmin }, library, playlists });
 }
 
 export const GET = route(sync);

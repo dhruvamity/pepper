@@ -1,7 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { jamSnapshot } from "@/lib/server/jam";
-import { buildJamDocument, startJamBody } from "@/lib/server/jam";
+import { buildJamDocument, isActive, isMember, jamSnapshot, startJamBody } from "@/lib/server/jam";
 import { requireUser } from "@/lib/server/auth";
 import { repo } from "@/lib/server/db";
 import { HttpError, json, readJson, route } from "@/lib/server/http";
@@ -32,13 +30,19 @@ export const PATCH = route<Ctx>(async (req, ctx) => {
   const contact = await db.getConnection(connectionIdFor(request.fromUid, request.toUid));
   if (contact?.status !== "accepted") throw new HttpError(403, "This listener is no longer a contact");
   if (action === "decline") return json({ request: await db.resolveJamRequest(id, "declined"), snapshot: null });
+  if (request.jamId) {
+    const jam = await db.getJam(request.jamId);
+    if (!isActive(jam) || !isMember(jam, request.fromUid) || jam.removed.includes(user.uid)) throw new HttpError(410, "This Jam invite has expired");
+    const resolved = await db.resolveJamRequest(id, "accepted");
+    if (resolved.status !== "accepted") throw new HttpError(410, "This Jam invite has expired");
+    return json({ request: resolved, snapshot: jamSnapshot(jam, user.uid) });
+  }
 
   const guestProfile = await db.getUser(request.fromUid);
   if (!guestProfile) throw new HttpError(404, "Requesting listener not found");
   const track = request.trackId ?? null;
   const input = startJamBody.parse({ track, queue: [], positionMs: 0, playing: Boolean(track), volume: 1, repeat: "off", shuffle: false });
-  const jamId = randomUUID().replace(/-/g, "").slice(0, 24);
-  const jam = await buildJamDocument({ uid: user.uid, name: user.name }, input, { uid: request.fromUid, name: guestProfile.name }, jamId);
+  const jam = await buildJamDocument({ uid: user.uid, name: user.name }, input);
   if (jam.playback.track) {
     jam.playback.track.addedBy = request.fromUid;
     jam.playback.track.addedByName = guestProfile.name.slice(0, 60);

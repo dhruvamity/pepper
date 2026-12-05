@@ -14,6 +14,10 @@
     "setup:cors": "tsx scripts/setup-cors.ts",
     "local:reset": "node -e \"require('fs').rmSync('.data',{recursive:true,force:true})\"",
     "import": "tsx scripts/import.ts",
+    "playlists:refresh": "tsx scripts/refresh-playlists.ts",
+    "diagnose:covers": "tsx scripts/diagnose-covers.ts",
+    "repair:missing-covers": "tsx scripts/backfill-missing-covers.ts",
+    "repair:duplicate-covers": "tsx scripts/repair-duplicate-bucket-covers.ts",
     "eval:autoplay": "tsx scripts/eval-autoplay.ts",
     "test:e2e": "node scripts/e2e.mjs"
   },

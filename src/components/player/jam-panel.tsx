@@ -1,6 +1,7 @@
 "use client";
 
 import { Link2, Plus, QrCode, Users } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState } from "react";
@@ -52,18 +53,25 @@ function StartJam() {
   const router = useRouter();
   return (
     <>
-      <p className="text-sm text-subdued">Listen together, control playback and build a shared queue.</p>
-      {connection === "reconnecting" && <p className="text-sm text-subdued" role="status">Reconnecting to your Jam…</p>}
-      <button type="button" className={button} disabled={busy} onClick={async () => {
-        setBusy(true);
-        try {
-          await startListeningJam();
-        } catch (error) {
-          toast((error as Error).message, "error");
-        } finally {
-          setBusy(false);
-        }
-      }}>Start a Jam</button>
+      {connection === "idle" ? <p className="text-sm text-subdued">You’re listening on your own.</p> : (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-subdued" role="status">Restoring your Jam…</p>
+          <button type="button" className={secondary} onClick={() => void sendJamAction({ type: "leave" })}>Cancel reconnect</button>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={button} onClick={() => { setJamOpen(false); router.push("/friends"); }}>Jam with friends</button>
+        <button type="button" className={secondary} disabled={busy} onClick={async () => {
+          setBusy(true);
+          try {
+            await startListeningJam();
+          } catch (error) {
+            toast((error as Error).message, "error");
+          } finally {
+            setBusy(false);
+          }
+        }}>Start a Jam</button>
+      </div>
       <form className="space-y-2 border-t border-white/10 pt-4" onSubmit={(event) => {
         event.preventDefault();
         const code = invite.trim().match(/^(?:https?:\/\/[^/]+\/jam\/)?([a-f0-9]{24})(?:[/?#].*)?$/i)?.[1];
@@ -129,6 +137,7 @@ function ActiveJam({ room }: { room: Jam }) {
         </label>
       )}
       <div className="flex flex-wrap gap-2">
+        <Link href="/friends" className={secondary} onClick={() => setJamOpen(false)}><Users size={16} /> Invite a friend</Link>
         <button type="button" className={secondary} onClick={async () => {
           try {
             if (navigator.share) await navigator.share({ title: "Join my Pepper Jam", url: invite });

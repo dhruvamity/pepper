@@ -163,8 +163,9 @@ export interface UserProfile {
   createdAt: number;
   lastSeenAt: number;
   onboarded: boolean;
-  /** Listening presence is private until the user enables it and selects contacts. */
+  /** Listening activity is shared only with accepted contacts in the chosen audience. */
   activitySharing?: boolean;
+  activityAudience?: "contacts" | "selected";
   activityVisibleTo?: string[];
 }
 

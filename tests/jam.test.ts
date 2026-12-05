@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { jamPosition, type JamDocument, type JamTrack } from "@/lib/jam";
-import { applyJamAction } from "@/lib/server/jam";
+import { applyJamAction, jamSnapshot, updateJamPresence } from "@/lib/server/jam";
 
 const host = { uid: "host", name: "Host" };
 const guest = { uid: "guest", name: "Guest" };
@@ -49,11 +49,39 @@ describe("Jam", () => {
     const left = applyJamAction(room(), guest, { type: "leave" }, [], 1200);
     expect(left.closed).toBe(false);
     const joined = applyJamAction(left, guest, { type: "join" }, [], 1300);
-    expect(joined.members).toEqual([host, guest]);
+    expect(jamSnapshot(joined, host.uid, 1300).jam?.members).toEqual([host, guest]);
     const removed = applyJamAction(joined, host, { type: "remove", uid: guest.uid }, [], 1400);
     expect(() => applyJamAction(removed, guest, { type: "join" }, [], 1500)).toThrow("removed you");
     const closed = applyJamAction(removed, host, { type: "leave" }, [], 1600);
     expect(closed.closed).toBe(true);
     expect(() => applyJamAction(closed, guest, { type: "join" }, [], 1700)).toThrow("Jam has ended");
+  });
+
+  it("expires a closed tab after a grace period and lets a guest rejoin", () => {
+    const started = updateJamPresence(room(), host.uid, "host-tab", 1000);
+    const connected = updateJamPresence(started, guest.uid, "guest-tab", 1100);
+    const disconnected = updateJamPresence(connected, guest.uid, "guest-tab", 2000, true);
+    expect(jamSnapshot(disconnected, guest.uid, 9999).jam).toBeTruthy();
+    expect(jamSnapshot(disconnected, guest.uid, 10_000).jam).toBeNull();
+    expect(jamSnapshot(disconnected, host.uid, 10_000).jam?.members).toEqual([host]);
+    const rejoined = applyJamAction(disconnected, guest, { type: "join" }, [], 10_001);
+    expect(jamSnapshot(rejoined, guest.uid, 10_001).jam?.members).toEqual([host, guest]);
+  });
+
+  it("keeps a member with another live tab and ends the room when the host loses every tab", () => {
+    const connected = updateJamPresence(room(), host.uid, "old-tab", 1000);
+    const reloaded = updateJamPresence(connected, host.uid, "new-tab", 2000);
+    const disconnected = updateJamPresence(reloaded, host.uid, "old-tab", 2100, true);
+    expect(jamSnapshot(disconnected, guest.uid, 12_000).jam?.members).toEqual([host, guest]);
+    const closed = updateJamPresence(disconnected, host.uid, "new-tab", 13_000, true);
+    expect(jamSnapshot(closed, guest.uid, 21_000).jam).toBeNull();
+  });
+
+  it("expires membership even when the browser cannot report that it closed", () => {
+    const started = { ...room(), expiresAt: 180_000 };
+    const connected = updateJamPresence(started, host.uid, "host-tab", 1000);
+    const renewed = updateJamPresence(connected, guest.uid, "guest-tab", 49_000);
+    expect(jamSnapshot(renewed, guest.uid, 80_999).jam).toBeTruthy();
+    expect(jamSnapshot(renewed, guest.uid, 81_000).jam).toBeNull();
   });
 });

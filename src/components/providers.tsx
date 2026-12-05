@@ -1,12 +1,18 @@
 "use client";
 
+import { useEffect } from "react";
 import { SWRConfig } from "swr";
 import { fetcher } from "@/lib/client/api";
 import { AuthProvider, useAuth } from "@/lib/client/auth";
+import { initAppMode } from "@/lib/client/mode";
 import { persistentCache } from "@/lib/client/persist";
 import { AppShell } from "./app-shell";
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    initAppMode();
+  }, []);
+
   return <AuthProvider><AccountData>{children}</AccountData></AuthProvider>;
 }
 

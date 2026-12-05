@@ -5,12 +5,13 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import useSWR from "swr";
 import { TopBar } from "@/components/nav/top-bar";
-import { joinListeningJam, setJamOpen, useJam } from "@/lib/client/jam";
+import { joinListeningJam, sendJamAction, setJamOpen, useJam } from "@/lib/client/jam";
 
 export default function JamInvitePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const room = useJam((s) => s.room);
+  const uid = useJam((s) => s.uid);
   const { data, error, isLoading } = useSWR<{ host: string; count: number }>(`/api/jams/${id}`, { shouldRetryOnError: false });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -39,7 +40,17 @@ export default function JamInvitePage() {
         ) : error ? <p role="alert" className="text-sm text-subdued">{(error as Error).message}</p> : (
           <>
             {isLoading && <p className="text-subdued">Loading invite…</p>}
-            {data && (
+            {data && room && (
+              <div className="space-y-3 rounded-lg bg-card p-4">
+                <p className="text-sm text-subdued">You’re in another Jam. Leave it to join this one.</p>
+                <button type="button" disabled={busy} className="rounded-full bg-white/10 px-4 py-2 text-sm font-bold disabled:opacity-50" onClick={async () => {
+                  setBusy(true);
+                  await sendJamAction({ type: "leave" });
+                  setBusy(false);
+                }}>{room.hostUid === uid ? "End current Jam" : "Leave current Jam"}</button>
+              </div>
+            )}
+            {data && !room && (
               <>
                 <p className="text-sm text-subdued">{data.count} listening. Join to control playback and add songs.</p>
                 <button type="button" disabled={busy} onClick={() => void join("remote")} className="flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 font-bold text-black disabled:opacity-50"><Headphones size={18} /> Listen on this device</button>

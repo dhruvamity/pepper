@@ -11,6 +11,7 @@ import { BottomNav } from "./nav/bottom-nav";
 import { ProfileSheet } from "./nav/profile-sheet";
 import { ScrollCtx } from "./nav/scroll";
 import { Sidebar } from "./nav/sidebar";
+import { AlexaPlaybackProvider } from "./player/alexa-playback";
 import { PlayerEngine } from "./player/engine";
 import { ListeningActivityPublisher } from "./player/listening-activity";
 import { JamPanel } from "./player/jam-panel";
@@ -100,29 +101,31 @@ function SignedIn({ children, bare, path }: { children: React.ReactNode; bare: b
     );
   }
   return (
-    <div className="flex h-dvh flex-col bg-black">
-      <div className="flex min-h-0 flex-1">
-        <Sidebar />
-        <main ref={setMain} id="main" className="scroll-area relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-surface">
-          <ScrollCtx.Provider value={main}>{children}</ScrollCtx.Provider>
-          <div className="h-[calc(var(--mini-player-h)+var(--bottom-nav-h)+env(safe-area-inset-bottom)+20px)] md:h-10" aria-hidden="true" />
-        </main>
+    <AlexaPlaybackProvider>
+      <div className="flex h-dvh flex-col bg-black">
+        <div className="flex min-h-0 flex-1">
+          <Sidebar />
+          <main ref={setMain} id="main" className="scroll-area relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-surface">
+            <ScrollCtx.Provider value={main}>{children}</ScrollCtx.Provider>
+            <div className="h-[calc(var(--mini-player-h)+var(--bottom-nav-h)+env(safe-area-inset-bottom)+20px)] md:h-10" aria-hidden="true" />
+          </main>
+        </div>
+        <PlayerBar />
+        <div className="fixed inset-x-0 bottom-0 z-40 md:hidden">
+          <MiniPlayer />
+          <BottomNav />
+        </div>
+        <NowPlaying />
+        <QueuePanel />
+        <TrackMenuSheet />
+        <AddToPlaylistSheet />
+        <CreditsSheet />
+        <ProfileSheet />
+        <Toasts />
+        <PlayerEngine />
+        <ListeningActivityPublisher />
+        <JamPanel />
       </div>
-      <PlayerBar />
-      <div className="fixed inset-x-0 bottom-0 z-40 md:hidden">
-        <MiniPlayer />
-        <BottomNav />
-      </div>
-      <NowPlaying />
-      <QueuePanel />
-      <TrackMenuSheet />
-      <AddToPlaylistSheet />
-      <CreditsSheet />
-      <ProfileSheet />
-      <Toasts />
-      <PlayerEngine />
-      <ListeningActivityPublisher />
-      <JamPanel />
-    </div>
+    </AlexaPlaybackProvider>
   );
 }

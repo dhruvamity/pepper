@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Users } from "lucide-react";
+import { Speaker, Users } from "lucide-react";
 import { useRef } from "react";
 import { useCatalog } from "@/lib/client/catalog";
-import { setJamOpen, setSharedJamVolume, useJam } from "@/lib/client/jam";
+import { jamButtonLabel, setJamOpen, setSharedJamVolume, useJam } from "@/lib/client/jam";
 import { useLibraryActions } from "@/lib/client/me";
 import { usePlayer } from "@/lib/client/player/store";
 import { HeartIcon, LyricsIcon, QueueIcon, VolumeIcon } from "../icons";
 import { Cover } from "../ui/cover";
 import { IconButton } from "../ui/play-button";
 import { ArtistLinks } from "../ui/track-row";
+import { useAlexaPlayback } from "./alexa-playback";
 import { SeekBar, TransportControls } from "./controls";
 
 /** Desktop "Now playing" bar along the bottom (Figma: 90px bar with controls & volume). */
@@ -21,7 +22,8 @@ export function PlayerBar() {
   const volume = usePlayer((s) => s.volume);
   const muted = usePlayer((s) => s.muted);
   const { isLiked, toggleLike } = useLibraryActions();
-  const jam = useJam((s) => s.room);
+  const alexa = useAlexaPlayback();
+  const jam = useJam(jamButtonLabel);
   const isHost = useJam((s) => Boolean(s.room && s.room.hostUid === s.uid));
   const lastAudibleVolume = useRef(1);
   const t = id ? catalog?.byId.get(id) : undefined;
@@ -60,7 +62,11 @@ export function PlayerBar() {
         <SeekBar compact />
       </div>
       <div className="flex items-center justify-end gap-3">
-        <IconButton label="Jam" active={Boolean(jam)} onClick={() => setJamOpen(true)}><Users size={18} /></IconButton>
+        {t && alexa.available && <IconButton label="Play on Alexa" onClick={() => alexa.open(t)}><Speaker size={18} /></IconButton>}
+        <IconButton label={jam} active={jam !== "Jam"} onClick={() => setJamOpen(true)} className="shrink-0 gap-1.5">
+          <Users size={18} />
+          {jam !== "Jam" && <span className="hidden text-xs font-semibold lg:inline">{jam}</span>}
+        </IconButton>
         <IconButton label="Lyrics & now playing" active={view === "now"} onClick={() => st().setView(view === "now" ? "none" : "now")} disabled={!t}>
           <LyricsIcon size={16} />
         </IconButton>

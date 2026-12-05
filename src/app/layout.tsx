@@ -26,7 +26,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${figtree.variable} h-full`}>
+    <html lang="en" className={`${figtree.variable} h-full`} suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem('pepper.appMode')==='salt'){document.documentElement.classList.add('theme-salt');document.documentElement.setAttribute('data-theme','salt');}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="h-full bg-black text-white antialiased">
         <Providers>{children}</Providers>
       </body>

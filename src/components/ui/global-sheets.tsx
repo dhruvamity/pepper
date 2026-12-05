@@ -1,6 +1,6 @@
 "use client";
 
-import { Users } from "lucide-react";
+import { Speaker, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -30,10 +30,12 @@ import {
   ShareIcon,
   TrashIcon,
 } from "../icons";
+import { useAlexaPlayback } from "../player/alexa-playback";
 import { Cover } from "./cover";
 import { Sheet, SheetItem } from "./sheet";
 
 export function TrackMenuSheet() {
+  const alexa = useAlexaPlayback();
   const { updatePlaylist } = usePlaylistActions();
   const menu = useUI((s) => s.trackMenu);
   const jam = useJam((s) => s.room);
@@ -63,6 +65,7 @@ export function TrackMenuSheet() {
         </div>
       </div>
       <div className="py-2">
+        {alexa.available && <SheetItem icon={<Speaker size={20} />} onClick={() => { close(); alexa.open(t); }}>Play on Alexa</SheetItem>}
         <SheetItem
           icon={liked ? <CheckCircleIcon className="text-accent" /> : <HeartIcon />}
           onClick={() => {

@@ -4,6 +4,7 @@ import useSWR from "swr";
 import type { ArtistInfo, ArtistRef, CatalogSnapshot, CatalogTrack, ImageSet, Playlist } from "@/lib/types";
 import { fold, genreKey } from "@/lib/util";
 import { fetcher } from "./api";
+import { useAppMode } from "./mode";
 
 export interface AlbumView {
   id: string;
@@ -65,9 +66,11 @@ export interface SearchResults {
 const GENRE_COLORS = ["#e13300", "#1e3264", "#8400e7", "#e8115b", "#148a08", "#bc5900", "#509bf5", "#dc148c", "#27856a", "#477d95", "#af2896", "#e91429", "#8d67ab", "#ba5d07", "#0d73ec", "#608108"];
 
 let cached: CatalogIndex | null = null;
+let cachedKey = "";
 
 function buildIndex(snap: CatalogSnapshot): CatalogIndex {
-  if (cached && cached.version === snap.version && cached.tracks.length === snap.tracks.length) return cached;
+  const key = `${snap.version}:${snap.tracks.length}:${snap.tracks[0]?.id ?? ""}`;
+  if (cached && cachedKey === key) return cached;
   const tracks = [...snap.tracks].sort((a, b) => b.createdAt - a.createdAt);
   const byId = new Map(tracks.map((t) => [t.id, t]));
   const albums = new Map<string, AlbumView>();
@@ -161,6 +164,7 @@ function buildIndex(snap: CatalogSnapshot): CatalogIndex {
     playlists,
     search: searchIdx,
   };
+  cachedKey = key;
   return cached;
 }
 
@@ -273,11 +277,13 @@ function buildSearch(tracks: CatalogTrack[], albums: AlbumView[], artists: Artis
 }
 
 export function useCatalog() {
-  const { data, error, isLoading, mutate } = useSWR<CatalogSnapshot>("/api/catalog", fetcher, {
+  const mode = useAppMode((s) => s.mode);
+  const endpoint = mode === "salt" ? "/api/catalog?mode=salt" : "/api/catalog";
+  const { data, error, isLoading, mutate } = useSWR<CatalogSnapshot>(endpoint, fetcher, {
     revalidateOnFocus: true,
     refreshInterval: 30_000,
     dedupingInterval: 10_000,
-    keepPreviousData: true,
+    keepPreviousData: false,
   });
   const index = data ? buildIndex(data) : null;
   return { catalog: index, error, isLoading, refresh: mutate };

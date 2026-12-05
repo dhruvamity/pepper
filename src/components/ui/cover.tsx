@@ -23,22 +23,25 @@ export function Cover({
   kind?: "track" | "artist";
   eager?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
-  const src = image && !failed ? mediaUrl(size === "lg" ? image.lg : image.sm) : undefined;
+  // Remember which URL failed, not a component-wide boolean. A track can receive a repaired or
+  // refreshed cover ref while React keeps this Cover mounted; the new URL must be tried normally.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const src = image ? mediaUrl(size === "lg" ? image.lg : image.sm) : undefined;
+  const visibleSrc = src && failedSrc !== src ? src : undefined;
   return (
     <div
       className={`relative overflow-hidden bg-elevated ${rounded} ${className}`}
-      style={!src ? { background: `linear-gradient(135deg, ${image?.color ?? "#333"}, #181818)` } : undefined}
+      style={!visibleSrc ? { background: `linear-gradient(135deg, ${image?.color ?? "#333"}, #181818)` } : undefined}
     >
-      {src ? (
+      {visibleSrc ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={src}
+          src={visibleSrc}
           alt={alt}
           loading={eager ? "eager" : "lazy"}
           decoding="async"
           draggable={false}
-          onError={() => setFailed(true)}
+          onError={() => setFailedSrc(visibleSrc)}
           className="absolute inset-0 h-full w-full object-cover"
         />
       ) : (

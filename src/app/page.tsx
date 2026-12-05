@@ -9,6 +9,7 @@ import { AlbumCard, ArtistCard, MixCard, PlaylistCard, TrackCard } from "@/compo
 import { fetcher } from "@/lib/client/api";
 import { useCatalog } from "@/lib/client/catalog";
 import { useMe } from "@/lib/client/me";
+import { useAppMode } from "@/lib/client/mode";
 import { useUI } from "@/lib/client/ui";
 import { homeExcludedPlaylist } from "@/lib/home-exclusions";
 import type { HomeSection, MixSummary, Playlist } from "@/lib/types";
@@ -118,6 +119,8 @@ function SectionView({ section }: { section: HomeSection }) {
 }
 
 export default function HomePage() {
+  const { mode } = useAppMode();
+  const isSalt = mode === "salt";
   const { catalog, isLoading, error: catalogError, refresh } = useCatalog();
   const { data: me } = useMe();
   const {
@@ -125,14 +128,21 @@ export default function HomePage() {
     isLoading: homeLoading,
     error: homeError,
     mutate: reloadHome,
-  } = useSWR<{ sections: HomeSection[] }>("/api/home", fetcher, { refreshInterval: 60_000, dedupingInterval: 10_000 });
+  } = useSWR<{ sections: HomeSection[] }>(isSalt ? "/api/home?mode=salt" : "/api/home", fetcher, { refreshInterval: 60_000, dedupingInterval: 10_000 });
   const loadError = (!catalog && catalogError) || (!data && homeError) ? ((catalogError ?? homeError) as Error) : null;
   const openProfile = useUI((s) => s.setProfileOpen);
   const sections = filterCachedHomeSections(data?.sections ?? [], catalog?.playlists.values(), catalog);
 
   return (
     <div className="relative">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[332px]" style={{ background: `linear-gradient(180deg, ${shade("#3a2f6e", 0.35)} 0%, #121212 100%)` }} />
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-[332px]"
+        style={{
+          background: isSalt
+            ? "linear-gradient(180deg, rgba(14, 38, 88, 0.8) 0%, rgba(7, 12, 26, 0) 100%)"
+            : `linear-gradient(180deg, ${shade("#3a2f6e", 0.35)} 0%, #121212 100%)`,
+        }}
+      />
       <TopBar showBack={false}>
         <button type="button" onClick={() => openProfile(true)} className="md:hidden" aria-label="Account">
           <Avatar size={32} />
@@ -140,7 +150,23 @@ export default function HomePage() {
         <span className="hidden md:block" />
       </TopBar>
       <div className="relative">
-        <h1 className="px-4 text-2xl font-bold tracking-tight sm:px-6 sm:text-[32px]">{greeting()}</h1>
+        <div className="flex flex-col gap-1 px-4 sm:px-6 mb-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-[32px]">
+              {isSalt ? "Salt Deep Focus Universe" : greeting()}
+            </h1>
+            {isSalt && (
+              <span className="rounded-full bg-[#4F9DFF]/20 border border-[#4F9DFF]/30 px-2 py-0.5 text-[10px] font-bold text-[#4F9DFF] uppercase tracking-wider">
+                Cosmos · 570+ Soundscapes
+              </span>
+            )}
+          </div>
+          {isSalt && (
+            <p className="text-xs text-[#8ea3c7] sm:text-sm">
+              Daily-shuffled brain.fm soundscapes calibrated for deep focus, creative ideation, and unattended all-day playback.
+            </p>
+          )}
+        </div>
 
         {(isLoading || homeLoading) && !data && (
           <div className="grid animate-pulse grid-cols-2 gap-2 px-4 sm:gap-4 sm:px-6 lg:grid-cols-3">

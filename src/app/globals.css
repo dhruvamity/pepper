@@ -65,6 +65,24 @@
   --player-bar-h: 80px;
 }
 
+/* Salt Cosmic Blue Universe Theme */
+html.theme-salt,
+[data-theme="salt"] {
+  --color-chrome: #03060d;
+  --color-surface: #070c1a;
+  --color-card: #0c152a;
+  --color-card-hover: #142240;
+  --color-elevated: #101c38;
+  --color-elevated-hover: #182b54;
+  --color-highlight: #1e335f;
+  --color-line: #182848;
+  --color-subdued: #8ea3c7;
+  --color-muted: #53678c;
+  --color-accent: #4F9DFF;
+  --color-accent-hover: #75b3ff;
+  --color-accent-press: #2f83ee;
+}
+
 html,
 body {
   background: var(--color-chrome);
@@ -74,12 +92,32 @@ body {
   overscroll-behavior-y: none;
 }
 
+html.theme-salt body {
+  background-color: var(--color-chrome);
+  background-image: 
+    radial-gradient(1px 1px at 25px 35px, rgba(255, 255, 255, 0.75), transparent),
+    radial-gradient(1.5px 1.5px at 150px 80px, rgba(147, 197, 253, 0.85), transparent),
+    radial-gradient(1px 1px at 90px 240px, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(2px 2px at 280px 180px, rgba(79, 157, 255, 0.8), transparent),
+    radial-gradient(1px 1px at 420px 320px, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 580px 110px, rgba(147, 197, 253, 0.75), transparent),
+    radial-gradient(1px 1px at 700px 290px, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(2px 2px at 850px 150px, rgba(79, 157, 255, 0.7), transparent),
+    radial-gradient(circle at 50% 0%, rgba(20, 50, 110, 0.28) 0%, transparent 65%);
+  background-size: 900px 450px, 900px 450px, 900px 450px, 900px 450px, 900px 450px, 900px 450px, 900px 450px, 900px 450px, 100% 100%;
+  background-attachment: fixed;
+}
+
 body {
   font-family: var(--font-sans);
 }
 
 ::selection {
   background: rgb(30 215 96 / 0.35);
+}
+
+html.theme-salt ::selection {
+  background: rgb(79 157 255 / 0.35);
 }
 
 /* Thin dark scrollbars like the web player */

@@ -1,16 +1,28 @@
 import { requireUser } from "@/lib/server/auth";
 import { repo } from "@/lib/server/db";
-import { HttpError, route } from "@/lib/server/http";
-import { isActive, isMember, jamId, jamSnapshot } from "@/lib/server/jam";
+import { HttpError, readJson, route } from "@/lib/server/http";
+import { changeJamPresence, jamId, jamSessionId, jamSnapshot } from "@/lib/server/jam";
 
 export const maxDuration = 60;
 
-export const GET = route<{ params: Promise<{ id: string }> }>(async (req, { params }) => {
+type Ctx = { params: Promise<{ id: string }> };
+
+export const POST = route<Ctx>(async (req, { params }) => {
   const { uid } = await requireUser(req);
   const id = jamId.parse((await params).id);
+  const session = jamSessionId.parse((await readJson<{ session?: string }>(req))?.session);
+  await changeJamPresence(id, uid, session, true);
+  return new Response(null, { status: 204 });
+});
+
+export const GET = route<Ctx>(async (req, { params }) => {
+  const { uid } = await requireUser(req);
+  const id = jamId.parse((await params).id);
+  const session = new URL(req.url).searchParams.get("session");
   const db = await repo();
-  const initial = await db.getJam(id);
-  if (!isActive(initial) || !isMember(initial, uid)) throw new HttpError(404, "You are no longer in this Jam");
+  const initial = session === null ? await db.getJam(id) : await changeJamPresence(id, uid, jamSessionId.parse(session));
+  const first = jamSnapshot(initial, uid);
+  if (!first.jam) throw new HttpError(404, "You are no longer in this Jam", "jam_inactive");
 
   const encoder = new TextEncoder();
   let dispose = () => {};
@@ -23,10 +35,27 @@ export const GET = route<{ params: Promise<{ id: string }> }>(async (req, { para
         controller.close();
       };
       // Reconnect periodically to stay within serverless request limits and recheck auth.
-      const timeout = setTimeout(finish, Math.min(50_000, initial.expiresAt - Date.now()));
-      const heartbeat = setInterval(() => send({ serverTime: Date.now() }), 12_000);
+      const timeout = setTimeout(finish, Math.min(50_000, first.jam!.expiresAt - Date.now()));
       let unwatch = () => {};
       let active = true;
+      let doc = initial;
+      let last = first;
+      const publish = (heartbeat = false) => {
+        if (!active) return;
+        const snapshot = jamSnapshot(doc, uid);
+        if (!snapshot.jam) {
+          send(snapshot);
+          finish();
+          return;
+        }
+        const members = last.jam!.members;
+        if (snapshot.jam.version > last.jam!.version || snapshot.jam.members.length !== members.length ||
+            snapshot.jam.members.some((member, index) => member.uid !== members[index].uid)) {
+          last = snapshot;
+          send(snapshot);
+        } else if (heartbeat) send({ serverTime: snapshot.serverTime });
+      };
+      const heartbeat = setInterval(() => publish(true), 6_000);
       dispose = () => {
         if (!active) return;
         active = false;
@@ -35,21 +64,13 @@ export const GET = route<{ params: Promise<{ id: string }> }>(async (req, { para
         unwatch();
         req.signal.removeEventListener("abort", finish);
       };
-      send(jamSnapshot(initial, uid));
-      let version = initial.version;
-      const watch = (doc: Parameters<typeof jamSnapshot>[0]) => {
-        if (!active) return;
-        const snapshot = jamSnapshot(doc, uid);
-        if (!snapshot.jam) {
-          send(snapshot);
-          finish();
-        } else if (snapshot.jam.version > version) {
-          version = snapshot.jam.version;
-          send(snapshot);
-        }
-      };
+      send(first);
       try {
-        unwatch = db.watchJam(id, watch, (error) => {
+        unwatch = db.watchJam(id, (next) => {
+          if (next && doc && next.version < doc.version) return;
+          doc = next;
+          publish();
+        }, (error) => {
           if (!active) return;
           dispose();
           controller.error(error);

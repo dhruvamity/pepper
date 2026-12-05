@@ -206,6 +206,12 @@ export const usePlayer = create<PlayerState>()(
           set({ order, pos: 0, currentId: order[0], currentFrom: "context", playing: true, position: 0, seekTo: null, repeat, restartToken: s.restartToken + 1 });
           return;
         }
+        // Continuous unattended playback for focus soundscapes in Salt mode: never stop!
+        if (s.order.length && (s.context?.id?.startsWith("salt-") || s.currentId?.startsWith("salt-") || (typeof document !== "undefined" && document.documentElement.classList.contains("theme-salt")))) {
+          const order = shuffleInPlace([...s.base]);
+          set({ order, pos: 0, currentId: order[0], currentFrom: "context", playing: true, position: 0, seekTo: null, restartToken: s.restartToken + 1 });
+          return;
+        }
         if (s.autoplay && s.currentId) {
           // Songs fetched while this one played: start the next one with no wait.
           if (s.prefetch?.after === s.currentId) {
