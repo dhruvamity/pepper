@@ -5,8 +5,13 @@ import { useState } from "react";
 import { useSWRConfig } from "swr";
 import useSWR from "swr";
 import { EditIcon, HeartIcon, MoreIcon, TrashIcon, HistoryIcon, UsersIcon } from "@/components/icons";
+import { PersonAvatar } from "@/components/kit/avatar";
+import { Button } from "@/components/kit/button";
+import { Plate } from "@/components/kit/plate";
+import { ActivityTimeline } from "@/components/kit/widgets/activity-timeline";
 import { ActionBar, CollectionHeader, CollectionTopBar, EmptyState, PageSkeleton, TrackTable, useTracks } from "@/components/ui/collection";
 import { Collage } from "@/components/ui/cover";
+import { IconButton } from "@/components/ui/play-button";
 import { Sheet, SheetItem } from "@/components/ui/sheet";
 import { TrackRow } from "@/components/ui/track-row";
 import { api, fetcher } from "@/lib/client/api";
@@ -15,7 +20,7 @@ import { setJamOpen, startListeningJam, useJam } from "@/lib/client/jam";
 import { useLibraryActions, useMe, usePlaylistActions } from "@/lib/client/me";
 import { toast } from "@/lib/client/toast";
 import type { Playlist } from "@/lib/types";
-import { formatLongDuration } from "@/lib/util";
+import { formatLongDuration, timeAgo } from "@/lib/util";
 
 export default function PlaylistPage() {
   const { deletePlaylist, updatePlaylist } = usePlaylistActions();
@@ -42,7 +47,7 @@ export default function PlaylistPage() {
   const owner = p.ownerUid === me?.user.uid;
   const collaborator = Boolean(p.collaboratorUids?.includes(me?.user.uid ?? "") || p.collaborators?.some((item) => item.uid === me?.user.uid));
   const own = owner || collaborator || Boolean(p.shared && me?.user.isAdmin);
-  const color = tracks[0]?.cover?.color ?? "#535353";
+  const color = tracks[0]?.cover?.color ?? "";
   const ctx = { type: "playlist" as const, id: p.id, name: p.name, href: `/playlist/${p.id}` };
   const total = tracks.reduce((a, t) => a + t.durationMs, 0);
   const suggestions =
@@ -53,6 +58,17 @@ export default function PlaylistPage() {
           .slice(0, 8)
           .map((tid) => catalog.byId.get(tid)!)
       : [];
+
+  const invitable = (social?.connections ?? []).filter((contact) => contact.status === "accepted" && !p.collaboratorUids?.includes(contact.user.uid) && !p.collaborators?.some((person) => person.uid === contact.user.uid));
+  const changeCollaborator = async (method: "POST" | "DELETE", uid: string) => {
+    try {
+      const { playlist } = await api<{ playlist: Playlist }>(`/api/playlists/${p.id}/collaborators`, { method, body: { uid } });
+      await mutate(`/api/playlists/${p.id}`, { playlist }, { revalidate: false });
+      await mutate("/api/me");
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
+  };
 
   return (
     <div>
@@ -65,9 +81,21 @@ export default function PlaylistPage() {
         art={<Collage images={tracks.slice(0, 4).map((t) => t.cover)} className="aspect-square w-full" />}
         meta={
           <>
-            {!p.shared && <span className="font-bold">{p.ownerName}</span>}
-            <span className="text-white/70">
-              {!p.shared && "• "}
+            {!!p.collaborators?.length && (
+              <span className="mr-1.5 flex -space-x-2">
+                {[{ uid: p.ownerUid, name: p.ownerName }, ...p.collaborators].slice(0, 5).map((person) => (
+                  <PersonAvatar key={person.uid} name={person.name} size={26} className="ring-2 ring-surface" />
+                ))}
+              </span>
+            )}
+            {!p.shared && (
+              <span className="font-semibold">
+                {p.ownerName}
+                {!!p.collaborators?.length && ` with ${p.collaborators.map((person) => person.name).join(", ")}`}
+              </span>
+            )}
+            <span className="meta text-essential/70">
+              {!p.shared && "· "}
               {tracks.length} song{tracks.length === 1 ? "" : "s"}
               {total > 0 && `, ${formatLongDuration(total)}`}
             </span>
@@ -80,68 +108,74 @@ export default function PlaylistPage() {
         extra={
           <>
             {p.shared && p.ownerUid !== me?.user.uid && (
-              <button
-                type="button"
-                aria-label={isPlaylistSaved(p.id) ? "Remove from Your Library" : "Save to Your Library"}
-                onClick={() => toggleSavePlaylist(p.id)}
-                className={isPlaylistSaved(p.id) ? "text-accent" : "text-subdued hover:text-white"}
-              >
-                <HeartIcon filled={isPlaylistSaved(p.id)} size={32} />
-              </button>
+              <IconButton large label={isPlaylistSaved(p.id) ? "Remove from Your Library" : "Save to Your Library"} dot={false} active={isPlaylistSaved(p.id)} onClick={() => toggleSavePlaylist(p.id)}>
+                <HeartIcon filled={isPlaylistSaved(p.id)} size={26} />
+              </IconButton>
             )}
             {tracks.length > 0 && (
-              <button
-                type="button" aria-label={jam ? "Open Jam" : "Start a Jam"} title={jam ? "Open Jam" : "Start a Jam"}
-                className={jam ? "text-accent" : "text-subdued hover:text-white"}
+              <IconButton
+                large
+                label={jam ? "Open Jam" : "Start a Jam"}
+                active={Boolean(jam)}
                 onClick={() => {
                   if (jam) setJamOpen(true);
                   else void startListeningJam(tracks.map((track) => track.id)).catch((error: Error) => toast(error.message, "error"));
                 }}
-              ><UsersIcon size={27} /></button>
+              >
+                <UsersIcon size={27} />
+              </IconButton>
             )}
             {own && (
-              <button type="button" aria-label="Playlist options" onClick={() => setMenu(true)} className="text-subdued hover:text-white">
-                <MoreIcon size={32} />
-              </button>
+              <IconButton large label="Playlist options" onClick={() => setMenu(true)}>
+                <MoreIcon size={28} />
+              </IconButton>
             )}
           </>
         }
       />
-      {tracks.length ? <TrackTable tracks={tracks} ctx={ctx} playlistId={own ? p.id : undefined} /> : <p className="px-6 text-subdued">This playlist is empty.</p>}
+      {tracks.length ? <TrackTable tracks={tracks} ctx={ctx} playlistId={own ? p.id : undefined} /> : <p className="px-6 text-sm text-subdued">This playlist is empty.</p>}
 
       {!!p.history?.length && (
-        <details className="mx-4 my-8 rounded-lg bg-card px-4 py-3 sm:mx-6">
-          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-subdued hover:text-white"><HistoryIcon size={16} /> Recent changes</summary>
-          <ul className="mt-3 space-y-2 text-sm">
-            {[...p.history].reverse().slice(0, 10).map((entry, index) => (
-              <li key={`${entry.at}-${index}`} className="flex flex-wrap justify-between gap-x-4 text-subdued"><span><strong className="text-white">{entry.actorName}</strong> {entry.action}</span><time dateTime={new Date(entry.at).toISOString()}>{new Date(entry.at).toLocaleString()}</time></li>
-            ))}
-          </ul>
-        </details>
+        <Plate className="mx-2 mt-8 sm:mx-4">
+          <details>
+            <summary className="ow-tap flex cursor-pointer list-none items-center gap-2 rounded-card px-5 py-4 text-sm font-semibold">
+              <HistoryIcon size={18} className="text-accent" /> Recent changes
+            </summary>
+            <ActivityTimeline
+              framed={false}
+              className="px-5 pb-4"
+              items={[...p.history]
+                .reverse()
+                .slice(0, 10)
+                .map((entry, index) => ({
+                  id: `${entry.at}-${index}`,
+                  who: entry.actorName,
+                  text: entry.action,
+                  when: (
+                    <time dateTime={new Date(entry.at).toISOString()} title={new Date(entry.at).toLocaleString()}>
+                      {timeAgo(entry.at)}
+                    </time>
+                  ),
+                  avatar: <PersonAvatar name={entry.actorName} size={36} />,
+                }))}
+            />
+          </details>
+        </Plate>
       )}
 
       {own && (
-        <div className="mt-8 border-t border-white/10 px-4 pt-6 sm:px-6">
-          <h2 className="text-xl font-bold">Let&apos;s find something for your playlist</h2>
-          <input
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            placeholder="Search for songs"
-            className="mt-3 h-10 w-full max-w-md rounded bg-white/10 px-3 text-sm outline-none placeholder:text-subdued focus:bg-white/15"
-          />
+        <div className="mt-8 border-t border-hair px-4 pt-6 sm:px-6">
+          <h2 className="text-xl font-semibold">Let&apos;s find something for your playlist</h2>
+          <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search for songs" aria-label="Search for songs" className="field mt-3 h-11 max-w-md px-4 text-sm" />
           <div className="-mx-2 mt-3">
             {suggestions.map((t) => (
               <div key={t.id} className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
                   <TrackRow track={t} showAlbum={false} onPlay={() => updatePlaylist(p.id, { add: [t.id] }).then(() => toast(`Added to ${p.name}`))} />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => updatePlaylist(p.id, { add: [t.id] }).then(() => toast(`Added to ${p.name}`))}
-                  className="shrink-0 rounded-full border border-white/40 px-4 py-1.5 text-sm font-bold hover:border-white"
-                >
+                <Button size="sm" variant="ghost" onClick={() => updatePlaylist(p.id, { add: [t.id] }).then(() => toast(`Added to ${p.name}`))}>
                   Add
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -180,24 +214,36 @@ export default function PlaylistPage() {
       <Sheet open={manage} onClose={() => setManage(false)} label="Manage collaborators">
         <div className="space-y-4 p-5">
           <div>
-            <h2 className="text-xl font-bold">Collaborators</h2>
+            <h2 className="text-xl font-semibold">Collaborators</h2>
             <p className="mt-1 text-sm text-subdued">Accepted contacts can add, remove and reorder songs. Only you can manage access or delete this playlist.</p>
           </div>
-          {p.collaborators?.length ? <ul className="space-y-2">{p.collaborators.map((person) => (
-            <li key={person.uid} className="flex items-center gap-3 rounded bg-white/5 px-3 py-2"><span className="min-w-0 flex-1 truncate">{person.name}</span><button type="button" className="text-sm text-subdued hover:text-white" onClick={async () => {
-              try { const { playlist } = await api<{ playlist: Playlist }>(`/api/playlists/${p.id}/collaborators`, { method: "DELETE", body: { uid: person.uid } }); await mutate(`/api/playlists/${p.id}`, { playlist }, { revalidate: false }); await mutate("/api/me"); }
-              catch (e) { toast((e as Error).message, "error"); }
-            }}>Remove</button></li>
-          ))}</ul> : <p className="text-sm text-subdued">No collaborators yet.</p>}
-          <div className="space-y-2 border-t border-white/10 pt-4">
-            <h3 className="text-sm font-semibold">Invite a contact</h3>
-            {(social?.connections ?? []).filter((contact) => contact.status === "accepted" && !p.collaboratorUids?.includes(contact.user.uid) && !p.collaborators?.some((person) => person.uid === contact.user.uid)).map((contact) => (
-              <div key={contact.user.uid} className="flex items-center gap-3 rounded bg-white/5 px-3 py-2"><span className="min-w-0 flex-1 truncate">{contact.user.name}</span><button type="button" className="rounded-full bg-white px-3 py-1 text-xs font-bold text-black" onClick={async () => {
-                try { const { playlist } = await api<{ playlist: Playlist }>(`/api/playlists/${p.id}/collaborators`, { body: { uid: contact.user.uid } }); await mutate(`/api/playlists/${p.id}`, { playlist }, { revalidate: false }); await mutate("/api/me"); }
-                catch (e) { toast((e as Error).message, "error"); }
-              }}>Invite</button></div>
+          {p.collaborators?.length ? (
+            <ul className="space-y-2">
+              {p.collaborators.map((person) => (
+                <li key={person.uid} className="flex items-center gap-3 rounded-control bg-well px-3 py-2">
+                  <PersonAvatar name={person.name} size={32} />
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{person.name}</span>
+                  <Button size="sm" variant="ghost" onClick={() => void changeCollaborator("DELETE", person.uid)}>
+                    Remove
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-subdued">No collaborators yet.</p>
+          )}
+          <div className="space-y-2 border-t border-hair pt-4">
+            <h3 className="eyebrow">Invite a contact</h3>
+            {invitable.map((contact) => (
+              <div key={contact.user.uid} className="flex items-center gap-3 rounded-control bg-well px-3 py-2">
+                <PersonAvatar name={contact.user.name} size={32} />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{contact.user.name}</span>
+                <Button size="sm" onClick={() => void changeCollaborator("POST", contact.user.uid)}>
+                  Invite
+                </Button>
+              </div>
             ))}
-            {!social?.connections.some((contact) => contact.status === "accepted" && !p.collaboratorUids?.includes(contact.user.uid) && !p.collaborators?.some((person) => person.uid === contact.user.uid)) && <p className="text-sm text-subdued">Connect with someone on the Friends page first.</p>}
+            {!invitable.length && <p className="text-sm text-subdued">Connect with someone on the Friends page first.</p>}
           </div>
         </div>
       </Sheet>
@@ -211,13 +257,13 @@ export default function PlaylistPage() {
             toast("Playlist updated");
           }}
         >
-          <h2 className="text-xl font-bold">Edit details</h2>
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} className="h-11 w-full rounded bg-white/10 px-3 outline-none focus:ring-1 focus:ring-white/40" placeholder="Name" />
-          <textarea value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={300} rows={3} className="w-full rounded bg-white/10 p-3 outline-none focus:ring-1 focus:ring-white/40" placeholder="Add an optional description" />
+          <h2 className="text-xl font-semibold">Edit details</h2>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} className="field h-11 px-3.5" placeholder="Name" aria-label="Playlist name" />
+          <textarea value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={300} rows={3} className="field p-3.5" placeholder="Add an optional description" aria-label="Playlist description" />
           <div className="flex justify-end">
-            <button type="submit" className="rounded-full bg-white px-8 py-3 font-bold text-black hover:scale-105">
+            <Button type="submit" variant="primary" size="lg">
               Save
-            </button>
+            </Button>
           </div>
         </form>
       </Sheet>

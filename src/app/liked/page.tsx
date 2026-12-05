@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { buttonClass } from "@/components/kit/button";
 import { Avatar } from "@/components/nav/top-bar";
 import { ActionBar, CollectionHeader, CollectionTopBar, EmptyState, TrackTable, useTracks } from "@/components/ui/collection";
 import { LikedArt } from "@/components/ui/media";
@@ -17,18 +18,18 @@ export default function LikedPage() {
   const ctx = { type: "liked" as const, name: "Liked Songs", href: "/liked" };
   return (
     <div>
-      <CollectionTopBar title="Liked Songs" color="#5038a0" ctx={ctx} ids={tracks.map((t) => t.id)} />
+      <CollectionTopBar title="Liked Songs" color="" ctx={ctx} ids={tracks.map((t) => t.id)} />
       <CollectionHeader
-        color="#5038a0"
+        color=""
         kind="Playlist"
         title="Liked Songs"
         art={<LikedArt className="w-full" />}
         meta={
           <>
             <Avatar size={24} className="mr-1" />
-            <span className="font-bold">{user?.name}</span>
-            <span className="text-white/70">
-              • {tracks.length} song{tracks.length === 1 ? "" : "s"}
+            <span className="font-semibold">{user?.name}</span>
+            <span className="meta text-essential/70">
+              · {tracks.length} song{tracks.length === 1 ? "" : "s"}
             </span>
           </>
         }
@@ -43,7 +44,7 @@ export default function LikedPage() {
           title="Songs you like will appear here"
           body="Save songs by tapping the heart icon."
           action={
-            <Link href="/search" className="rounded-full bg-white px-8 py-3 font-bold text-black hover:scale-105">
+            <Link href="/search" className={buttonClass({ variant: "primary", size: "lg" })}>
               Find songs
             </Link>
           }

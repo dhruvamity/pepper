@@ -45,6 +45,7 @@ export function IconButton({
   className,
   children,
   disabled,
+  dot = true,
 }: {
   label: string;
   onClick?: (e: React.MouseEvent) => void;
@@ -53,6 +54,8 @@ export function IconButton({
   className?: string;
   children: React.ReactNode;
   disabled?: boolean;
+  /** The dot under an active toggle. Off where the icon itself shows the state, like a filled heart. */
+  dot?: boolean;
 }) {
   return (
     <button
@@ -72,7 +75,7 @@ export function IconButton({
       )}
     >
       {children}
-      {active && <span aria-hidden className={cx("absolute left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-accent", large ? "bottom-1" : "bottom-0")} />}
+      {active && dot && <span aria-hidden className={cx("absolute left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-accent", large ? "bottom-1" : "bottom-0")} />}
     </button>
   );
 }

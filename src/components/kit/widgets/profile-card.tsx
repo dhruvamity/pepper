@@ -15,6 +15,45 @@ export const meta = {
   notes: ["Follow, presence editing and follower counts are left out: Pepper has no data for them.", "Long IDs truncate; Copy takes the whole value."],
 } as const;
 
+/** A Pepper ID that copies itself. */
+function IdChip({ id, onCopy, className }: { id: string; onCopy?: (ok: boolean) => void; className?: string }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopied(true);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 1400);
+      onCopy?.(true);
+    } catch {
+      onCopy?.(false);
+    }
+  };
+  return (
+    <button type="button" onClick={() => void copy()} aria-label={`Copy Pepper ID ${id}`} className={cx("ow-tap flex h-7 min-w-0 items-center gap-2 rounded-full bg-well px-3 text-xs", className)}>
+      <span className="meta truncate">{id}</span>
+      {copied ? <CheckIcon size={13} className="shrink-0 text-success" /> : <CopyIcon size={13} className="shrink-0 text-subdued" />}
+    </button>
+  );
+}
+
+/** The same person as one row in a list: avatar, name, Pepper ID and actions. */
+export function ProfileRow({ name, avatar, detail, id, onCopy, actions }: { name: string; avatar?: string; detail?: ReactNode; id: string; onCopy?: (ok: boolean) => void; actions?: ReactNode }) {
+  return (
+    <Plate as="li" className="flex flex-wrap items-center gap-3 p-3">
+      <PersonAvatar name={name} src={avatar} size={44} />
+      <div className="min-w-0 flex-1 basis-36">
+        <div className="truncate text-sm font-semibold">{name}</div>
+        {detail && <div className="truncate text-xs text-subdued">{detail}</div>}
+        <IdChip id={id} onCopy={onCopy} className="mt-1.5 max-w-full" />
+      </div>
+      {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
+    </Plate>
+  );
+}
+
 export function ProfileCard({
   name,
   avatar,
@@ -39,21 +78,6 @@ export function ProfileCard({
   children?: ReactNode;
   className?: string;
 }) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const copy = async () => {
-    if (!id) return;
-    try {
-      await navigator.clipboard.writeText(id);
-      setCopied(true);
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => setCopied(false), 1400);
-      onCopy?.(true);
-    } catch {
-      onCopy?.(false);
-    }
-  };
   return (
     <Plate hue="var(--color-accent)" glow={0.14} grain className={cx("p-3", className)}>
       <div
@@ -75,10 +99,7 @@ export function ProfileCard({
         {id && (
           <div className="mt-2 flex items-center gap-2">
             <span className="eyebrow shrink-0">Pepper ID</span>
-            <button type="button" onClick={() => void copy()} aria-label={`Copy Pepper ID ${id}`} className="ow-tap flex h-7 min-w-0 items-center gap-2 rounded-full bg-well px-3 text-xs">
-              <span className="meta truncate">{id}</span>
-              {copied ? <CheckIcon size={13} className="shrink-0 text-success" /> : <CopyIcon size={13} className="shrink-0 text-subdued" />}
-            </button>
+            <IdChip id={id} onCopy={onCopy} />
           </div>
         )}
         {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}

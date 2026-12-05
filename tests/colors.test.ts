@@ -12,6 +12,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 /** Files that own a palette of their own. */
 const PALETTES = new Set([
   "src/components/admin/charts.tsx", // validated chart series colours
+  "src/components/google-mark.tsx", // Google's brand mark
 ]);
 
 /**
@@ -21,18 +22,6 @@ const PALETTES = new Set([
 const BACKLOG: Record<string, number> = {
   "src/app/admin/page.tsx": 1,
   "src/app/admin/upload/page.tsx": 3,
-  "src/app/album/[id]/page.tsx": 1,
-  "src/app/artist/[id]/page.tsx": 2,
-  "src/app/friends/page.tsx": 2,
-  "src/app/genre/[id]/page.tsx": 4,
-  "src/app/library/page.tsx": 2,
-  "src/app/liked/page.tsx": 2,
-  "src/app/login/page.tsx": 10,
-  "src/app/page.tsx": 6,
-  "src/app/playlist/[id]/page.tsx": 1,
-  "src/app/search/page.tsx": 7,
-  "src/app/stats/page.tsx": 1,
-  "src/app/track/[id]/page.tsx": 1,
   "src/components/admin/track-form.tsx": 1,
 };
 

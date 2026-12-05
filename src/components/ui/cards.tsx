@@ -55,7 +55,7 @@ export function MediaCard({
   const art = cx("aspect-square w-full", !round && "rounded-cover sm:rounded-none");
   return (
     <div className={TILE}>
-      <Link href={href} className="block rounded-[inherit]">
+      <Link href={href} data-nav-target className="block rounded-[inherit]">
         <span className={cx("relative block", round && "sm:px-3 sm:pt-3")}>
           {images ? <Collage images={images} className={art} rounded="" /> : <Cover image={image} kind={round ? "artist" : "track"} className={art} rounded={round ? "rounded-full" : ""} />}
           {badge}
@@ -77,6 +77,7 @@ export function Section({
   grid = true,
   rail = false,
   limit,
+  label = false,
 }: {
   title: React.ReactNode;
   eyebrow?: string;
@@ -87,6 +88,8 @@ export function Section({
   rail?: boolean;
   /** Show at most this many items; "Show all" or the page itself covers the rest. */
   limit?: number;
+  /** Head the group with a quiet eyebrow label instead of a title, as search results do. */
+  label?: boolean;
 }) {
   const items = limit ? Children.toArray(children).slice(0, limit) : children;
   return (
@@ -94,7 +97,7 @@ export function Section({
       <div className="mb-3 flex items-end justify-between gap-4 px-4 sm:mb-4 sm:px-6">
         <div className="min-w-0">
           {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
-          <h2 className="truncate text-[22px] font-semibold leading-tight tracking-tight text-essential sm:text-2xl">
+          <h2 className={label ? "eyebrow font-sans" : "truncate text-[22px] font-semibold leading-tight tracking-tight text-essential sm:text-2xl"}>
             {href ? (
               <Link href={href} className="hover:underline">
                 {title}

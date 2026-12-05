@@ -22,6 +22,7 @@ import { MiniPlayer } from "./player/mini-player";
 import { NowPlaying } from "./player/now-playing";
 import { PlayerBar } from "./player/player-bar";
 import { QueuePanel } from "./player/queue-panel";
+import { QuickSearch } from "./search/quick-search";
 import { AddToPlaylistSheet } from "./ui/sheets/add-to-playlist";
 import { CreditsSheet } from "./ui/sheets/credits";
 import { TrackMenuSheet } from "./ui/sheets/track-menu";
@@ -125,6 +126,7 @@ function SignedIn({ children, bare, path }: { children: React.ReactNode; bare: b
         </div>
         <NowPlaying />
         <QueuePanel />
+        <QuickSearch />
         <TrackMenuSheet />
         <AddToPlaylistSheet />
         <CreditsSheet />

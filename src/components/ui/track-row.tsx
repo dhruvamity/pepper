@@ -75,7 +75,7 @@ export const TrackRow = memo(function TrackRow({ track, index, showCover = true,
       <div className="flex min-w-0 items-center gap-3">
         {showCover && <Cover image={track.cover} className="h-12 w-12 shrink-0 md:h-10 md:w-10" alt="" />}
         <div className="min-w-0 flex-1">
-          <button type="button" onClick={stop(onPlay)} className={cx("block w-full truncate rounded-sm text-left text-[15px] leading-tight", isCurrent ? "text-accent" : "text-essential")}>
+          <button type="button" data-nav-target onClick={stop(onPlay)} className={cx("block w-full truncate rounded-sm text-left text-[15px] leading-tight", isCurrent ? "text-accent" : "text-essential")}>
             {track.title}
             {track.subtitle && <span className="ml-1.5 text-[13px] text-subdued">{track.subtitle}</span>}
           </button>

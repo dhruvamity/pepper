@@ -197,6 +197,16 @@ export function glowHue(color: string | undefined | null): string {
   return `hsl(${Math.round(h * 60)} ${Math.round(sat * 100)}% ${Math.round(clamp(l, 0.4, 0.62) * 100)}%)`;
 }
 
+/** "just now", "5 min ago", "3 hr ago", "2 d ago". */
+export function timeAgo(ts: number, now = Date.now()): string {
+  const m = Math.round((now - ts) / 60_000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} hr ago`;
+  return `${Math.round(h / 24)} d ago`;
+}
+
 export function greeting(date = new Date()): string {
   const h = date.getHours();
   if (h < 5) return "Good night";

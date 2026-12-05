@@ -24,7 +24,7 @@ export function MiniPlayer() {
   const pct = duration > 0 ? (position / duration) * 100 : 0;
   const liked = isLiked(t.id);
   return (
-    <div className="px-2 md:hidden">
+    <section aria-label="Mini player" className="px-2 md:hidden">
       <Plate float hue={glowHue(t.cover?.color)} glow={0.5} className="flex h-[var(--mini-player-h)] items-center gap-2.5 overflow-hidden rounded-control px-2">
         {/* The whole plate opens the player; Like and Play sit above this button. */}
         <button type="button" aria-label={`Now playing: ${t.title}. Open player`} onClick={() => setView("now")} className="absolute! inset-0 rounded-control" />
@@ -43,6 +43,6 @@ export function MiniPlayer() {
           <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
         </div>
       </Plate>
-    </div>
+    </section>
   );
 }

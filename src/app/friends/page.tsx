@@ -1,8 +1,17 @@
 "use client";
 
+import Link from "next/link";
+import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { TopBar } from "@/components/nav/top-bar";
+import { PersonAvatar } from "@/components/kit/avatar";
+import { Button } from "@/components/kit/button";
+import { Plate } from "@/components/kit/plate";
+import { ActivityTimeline, type ActivityItem } from "@/components/kit/widgets/activity-timeline";
+import { FriendRequests, type RequestRow } from "@/components/kit/widgets/friend-requests";
+import { PillToggles } from "@/components/kit/widgets/pill-toggles";
+import { ProfileCard, ProfileRow } from "@/components/kit/widgets/profile-card";
 import { Cover } from "@/components/ui/cover";
 import { activityPrivacy } from "@/lib/activity";
 import { api, fetcher } from "@/lib/client/api";
@@ -11,7 +20,8 @@ import { useMe } from "@/lib/client/me";
 import { toast } from "@/lib/client/toast";
 import { useCatalog } from "@/lib/client/catalog";
 import type { JamRequest, ListeningActivity, UserProfile } from "@/lib/types";
-import { CheckIcon, CopyIcon, MusicNoteIcon, UserPlusIcon, UsersIcon, CloseIcon } from "@/components/icons";
+import { CheckIcon, CloseIcon, QrCodeIcon, UserPlusIcon, UsersIcon } from "@/components/icons";
+import { timeAgo } from "@/lib/util";
 
 interface Contact {
   id: string;
@@ -31,6 +41,7 @@ export default function FriendsPage() {
   const [busy, setBusy] = useState(false);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [sendingInvite, setSendingInvite] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const room = useJam((s) => s.room);
   const connection = useJam((s) => s.connection);
   const { activitySharing: sharing, activityAudience: audience, activityVisibleTo: visibleTo } = activityPrivacy(me?.user);
@@ -64,94 +75,185 @@ export default function FriendsPage() {
     }
   }
 
+  const nameOf = (uid: string) => (social?.connections ?? []).find((contact) => contact.user.uid === uid)?.user.name ?? "Your contact";
+  const photoOf = (uid: string) => (social?.connections ?? []).find((contact) => contact.user.uid === uid)?.user.photoURL;
+
+  const requests: RequestRow[] = [
+    ...incomingJam.map((request) => ({
+      id: request.id,
+      name: request.fromName,
+      avatar: photoOf(request.fromUid),
+      detail: room ? "Invited you to Jam. Leave your Jam to accept." : "Invited you to Jam · valid for 30 minutes",
+      accept: {
+        label: "Accept",
+        disabled: Boolean(room),
+        run: async () => {
+          try { await respondToJamRequest(request.id, "accept"); await refreshSocial(); }
+          catch (error) { toast((error as Error).message, "error"); void refreshSocial(); }
+        },
+      },
+      decline: {
+        ariaLabel: `Decline Jam invite from ${request.fromName}`,
+        run: async () => {
+          try { await respondToJamRequest(request.id, "decline"); await refreshSocial(); }
+          catch (error) { toast((error as Error).message, "error"); }
+        },
+      },
+    })),
+    ...acceptedJam.map((request) => {
+      const mine = request.fromUid === me?.user.uid;
+      const friend = mine ? nameOf(request.toUid) : request.fromName;
+      return {
+        id: request.id,
+        name: friend,
+        avatar: photoOf(mine ? request.toUid : request.fromUid),
+        detail: mine ? "Accepted your Jam request." : "Your Jam together is ready.",
+        accept: {
+          label: "Join Jam",
+          disabled: Boolean(room),
+          run: async () => {
+            try { await joinListeningJam(request.jamId!, "remote"); }
+            catch (error) { toast((error as Error).message, "error"); void refreshSocial(); }
+          },
+        },
+      };
+    }),
+    ...incoming.map((contact) => ({
+      id: contact.id,
+      name: contact.user.name,
+      avatar: contact.user.photoURL,
+      detail: "Wants to connect",
+      accept: { label: "Accept", ariaLabel: `Accept ${contact.user.name}`, run: () => changeConnection(contact.user.uid, "accept") },
+      decline: { ariaLabel: `Decline ${contact.user.name}`, run: () => changeConnection(contact.user.uid, "decline") },
+    })),
+  ];
+  const sentRequests: RequestRow[] = [
+    ...outgoingJam.map((request) => ({ id: request.id, name: nameOf(request.toUid), avatar: photoOf(request.toUid), detail: "Jam request sent. Waiting for a response." })),
+    ...outgoing.map((contact) => ({ id: contact.id, name: contact.user.name, avatar: contact.user.photoURL, detail: "Contact request sent" })),
+  ];
+
+  const listening: ActivityItem[] = accepted
+    .filter((contact) => contact.activity)
+    .sort((a, b) => b.activity!.updatedAt - a.activity!.updatedAt)
+    .map((contact) => {
+      const activity = contact.activity!;
+      const track = catalog?.byId.get(activity.trackId);
+      return {
+        id: contact.user.uid,
+        who: contact.user.name,
+        text: `${activity.playing ? "Listening to" : "Paused on"} ${track?.title ?? "a song"}${track ? ` · ${track.artists.map((artist) => artist.name).join(", ")}` : ""}`,
+        when: activity.playing ? "now" : timeAgo(activity.updatedAt),
+        live: activity.playing,
+        avatar: <PersonAvatar name={contact.user.name} src={contact.user.photoURL} size={36} />,
+        trailing: track && (
+          <Link href={`/track/${track.id}`} aria-label={`Open ${track.title}`} className="ow-tap block rounded-cover">
+            <Cover image={track.cover} className="h-11 w-11" />
+          </Link>
+        ),
+      };
+    });
+
+  const copied = (ok: boolean) => (ok ? toast("Pepper ID copied") : toast("Could not copy Pepper ID", "error"));
+
   return (
     <div className="pb-8">
-      <TopBar title="Friends & Jams" showBack={false} />
-      <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-6">
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card p-5">
-          <div>
-            <h2 className="text-lg font-bold">Jam status</h2>
-            <p role="status" className="text-sm text-subdued">
-              {room ? (connection === "live" ? `In a Jam · ${room.members.length} ${room.members.length === 1 ? "participant" : "participants"}` : "Reconnecting to your Jam…")
-                : connection === "idle" ? "You’re listening on your own." : "Restoring your Jam…"}
-            </p>
-          </div>
-          {room || connection === "idle" ? (
-            <button type="button" className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20" onClick={() => setJamOpen(true)}>{room ? "Open Jam" : "Jam options"}</button>
-          ) : (
-            <button type="button" className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20" onClick={() => void sendJamAction({ type: "leave" })}>Cancel reconnect</button>
-          )}
-        </section>
-        {(incomingJam.length > 0 || outgoingJam.length > 0 || acceptedJam.length > 0) && <section className="space-y-3">
-          <h2 className="flex items-center gap-2 text-lg font-bold"><MusicNoteIcon size={20} /> Jam requests</h2>
-          {incomingJam.map((request) => <div key={request.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-card p-4"><div className="min-w-0 flex-1"><p className="font-semibold">{request.fromName} invited you to Jam</p><p className="text-xs text-subdued">{room ? "Leave your Jam to accept this invite." : "Invites are valid for 30 minutes."}</p></div><button disabled={Boolean(room)} className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-black disabled:opacity-50" onClick={async () => {
-            try { await respondToJamRequest(request.id, "accept"); await refreshSocial(); }
-            catch (error) { toast((error as Error).message, "error"); void refreshSocial(); }
-          }}>Accept</button><button className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold" onClick={async () => {
-            try { await respondToJamRequest(request.id, "decline"); await refreshSocial(); }
-            catch (error) { toast((error as Error).message, "error"); }
-          }}>Decline</button></div>)}
-          {outgoingJam.map((request) => <div key={request.id} className="rounded-lg bg-card p-4 text-sm text-subdued">Jam request sent. Waiting for a response.</div>)}
-          {acceptedJam.map((request) => {
-            const sent = request.fromUid === me?.user.uid;
-            const friend = sent ? accepted.find((contact) => contact.user.uid === request.toUid)?.user.name ?? "Your contact" : request.fromName;
-            return <div key={request.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-card p-4">
-              <p className="min-w-0 flex-1 text-sm">{sent ? <><strong>{friend}</strong> accepted your Jam request.</> : <>Jam with <strong>{friend}</strong></>}</p>
-              <button type="button" className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-black disabled:opacity-50" disabled={Boolean(room)} onClick={async () => {
-                try { await joinListeningJam(request.jamId!, "remote"); }
-                catch (error) { toast((error as Error).message, "error"); void refreshSocial(); }
-              }}>Join Jam</button>
-            </div>;
-          })}
-        </section>}
+      <TopBar showBack={false}>
+        <h1 className="truncate text-2xl font-semibold">Friends &amp; Jams</h1>
+      </TopBar>
+      <div className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-4">
+          <Plate as="section" className="flex flex-wrap items-center justify-between gap-3 p-5">
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-semibold">Jam status</h2>
+              <p role="status" className="mt-0.5 flex items-center gap-2 text-[13px] text-subdued">
+                {room && connection === "live" && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-accent" />}
+                {room ? (connection === "live" ? `In a Jam · ${room.members.length} ${room.members.length === 1 ? "participant" : "participants"}` : "Reconnecting to your Jam…")
+                  : connection === "idle" ? "You’re listening on your own." : "Restoring your Jam…"}
+              </p>
+            </div>
+            {room || connection === "idle" ? (
+              <Button onClick={() => setJamOpen(true)}>{room ? "Open Jam" : "Jam options"}</Button>
+            ) : (
+              <Button onClick={() => void sendJamAction({ type: "leave" })}>Cancel reconnect</Button>
+            )}
+          </Plate>
 
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold">Friends’ activity <span className="text-sm font-normal text-subdued">{accepted.length}</span></h2>
-          {accepted.length ? accepted.map((contact) => {
-            const activity = contact.activity;
-            const track = activity ? catalog?.byId.get(activity.trackId) : undefined;
-            const pending = outgoingJam.some((request) => request.toUid === contact.user.uid);
-            const inRoom = room?.members.some((member) => member.uid === contact.user.uid);
-            return <div key={contact.user.uid} className="flex items-center gap-3 rounded-lg bg-card p-3 sm:p-4">
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{contact.user.name}</p>
-                {activity && <div className="mt-2 flex items-center gap-2 text-sm text-subdued">
-                  <Cover image={track?.cover} className="h-9 w-9 shrink-0 rounded" />
-                  <span className="min-w-0 truncate"><span className="text-accent">{activity.playing ? "Listening to" : "Paused"}</span> {track?.title ?? "a song"}{track ? ` · ${track.artists.map((artist) => artist.name).join(", ")}` : ""}</span>
-                </div>}
-              </div>
-              {inRoom ? <span className="shrink-0 text-xs font-semibold text-accent">In your Jam</span> : <button type="button" aria-label={pending ? `Invite pending for ${contact.user.name}` : `Invite ${contact.user.name} to Jam`} disabled={pending || sendingInvite} className="shrink-0 rounded-full bg-white px-3 py-2 text-xs font-bold text-black disabled:opacity-50" onClick={async () => {
-                setSendingInvite(true);
-                try { await requestListeningJam(contact.user.uid); await refreshSocial(); toast(`Jam request sent to ${contact.user.name}`); }
-                catch (error) { toast((error as Error).message, "error"); }
-                finally { setSendingInvite(false); }
-              }}>{pending ? "Invited" : "Invite to Jam"}</button>}
-              <button type="button" aria-label={`Remove ${contact.user.name}`} className="rounded-full p-2 text-subdued hover:text-white" onClick={() => void changeConnection(contact.user.uid, "remove")}><CloseIcon size={18} /></button>
-            </div>;
-          }) : <div className="rounded-lg bg-card p-5 text-sm text-subdued">No contacts yet. Share your Pepper ID to get started.</div>}
-        </section>
+          <FriendRequests title="Requests" incoming={requests} sent={sentRequests} loading={!social} />
 
-        {(incoming.length > 0 || outgoing.length > 0) && <section className="space-y-3">
-          <h2 className="text-lg font-bold">Contact requests</h2>
-          {incoming.map((contact) => <div key={contact.id} className="flex items-center gap-3 rounded-lg bg-card p-4"><div className="min-w-0 flex-1"><p className="font-semibold">{contact.user.name}</p><p className="text-xs text-subdued">Wants to connect</p></div><button aria-label={`Accept ${contact.user.name}`} className="rounded-full bg-accent p-2 text-black" onClick={() => void changeConnection(contact.user.uid, "accept")}><CheckIcon size={18} /></button><button aria-label={`Decline ${contact.user.name}`} className="rounded-full bg-white/10 p-2 text-white" onClick={() => void changeConnection(contact.user.uid, "decline")}><CloseIcon size={18} /></button></div>)}
-          {outgoing.map((contact) => <div key={contact.id} className="rounded-lg bg-card p-4 text-sm text-subdued">Request sent to <span className="text-white">{contact.user.name}</span></div>)}
-        </section>}
+          <ActivityTimeline title="Friends’ activity" items={listening} empty={social ? "Nobody is sharing what they’re playing right now." : "Loading…"} />
 
-        <section className="rounded-xl bg-card p-5">
-          <div className="flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent"><UsersIcon /></div>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-bold">Your Pepper ID</h2>
-              <p className="mt-1 text-sm text-subdued">Share this ID with a friend so they can send you a contact request.</p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <code className="max-w-full break-all rounded bg-black/40 px-3 py-2 text-sm">{me?.user.uid ?? "Loading…"}</code>
-                <button type="button" disabled={!me} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20 disabled:opacity-50" onClick={async () => {
-                  if (!me) return;
-                  try { await navigator.clipboard.writeText(me.user.uid); toast("Pepper ID copied"); }
-                  catch { toast("Could not copy Pepper ID", "error"); }
-                }}><CopyIcon size={16} /> Copy</button>
-              </div>
-              <form className="mt-4 flex gap-2" onSubmit={async (event) => {
+          <section aria-labelledby="friends-heading">
+            <div className="flex items-baseline gap-2 px-1 pb-2 pt-2">
+              <h2 id="friends-heading" className="text-lg font-semibold">Friends</h2>
+              <span className="meta text-xs text-subdued">{accepted.length}</span>
+            </div>
+            {accepted.length ? (
+              <ul className="space-y-2">
+                {accepted.map((contact) => {
+                  const pending = outgoingJam.some((request) => request.toUid === contact.user.uid);
+                  const inRoom = room?.members.some((member) => member.uid === contact.user.uid);
+                  return (
+                    <ProfileRow
+                      key={contact.user.uid}
+                      name={contact.user.name}
+                      avatar={contact.user.photoURL}
+                      id={contact.user.uid}
+                      onCopy={copied}
+                      actions={
+                        <>
+                          {inRoom ? (
+                            <span className="text-xs font-semibold text-accent">In your Jam</span>
+                          ) : (
+                            <Button
+                              size="sm"
+                              aria-label={pending ? `Invite pending for ${contact.user.name}` : `Invite ${contact.user.name} to Jam`}
+                              disabled={pending || sendingInvite}
+                              onClick={async () => {
+                                setSendingInvite(true);
+                                try { await requestListeningJam(contact.user.uid); await refreshSocial(); toast(`Jam request sent to ${contact.user.name}`); }
+                                catch (error) { toast((error as Error).message, "error"); }
+                                finally { setSendingInvite(false); }
+                              }}
+                            >
+                              {pending ? "Pending" : "Invite"}
+                            </Button>
+                          )}
+                          <button type="button" aria-label={`Remove ${contact.user.name}`} className="ow-tap grid h-8 w-8 place-items-center rounded-full text-subdued" onClick={() => void changeConnection(contact.user.uid, "remove")}>
+                            <CloseIcon size={16} />
+                          </button>
+                        </>
+                      }
+                    />
+                  );
+                })}
+              </ul>
+            ) : (
+              <Plate className="p-5 text-[13px] text-subdued">No contacts yet. Share your Pepper ID to get started.</Plate>
+            )}
+          </section>
+        </div>
+
+        <div className="min-w-0 space-y-4">
+          <ProfileCard
+            name={me?.user.name ?? "You"}
+            avatar={me?.user.photoURL}
+            detail="Share your Pepper ID so a friend can ask to connect."
+            id={me?.user.uid}
+            onCopy={copied}
+            actions={
+              <Button size="sm" disabled={!me} aria-expanded={showQr} onClick={() => setShowQr((open) => !open)} icon={<QrCodeIcon size={15} />}>
+                {showQr ? "Hide QR code" : "Show QR code"}
+              </Button>
+            }
+          >
+            <div className="px-2 pb-2">
+              {showQr && me && (
+                <div className="mt-3 flex flex-col items-center gap-2">
+                  <QRCodeSVG value={me.user.uid} size={176} marginSize={3} title="Your Pepper ID as a QR code" className="rounded-control" />
+                  <p className="text-xs text-subdued">A friend scans this to read your ID.</p>
+                </div>
+              )}
+              <form className="mt-4 flex flex-wrap gap-2" onSubmit={async (event) => {
                 event.preventDefault();
                 setBusy(true);
                 try {
@@ -162,34 +264,52 @@ export default function FriendsPage() {
                 catch (error) { toast((error as Error).message, "error"); }
                 finally { setBusy(false); }
               }}>
-                <input value={pepperId} onChange={(event) => setPepperId(event.target.value)} placeholder="Enter a friend’s Pepper ID" className="h-11 min-w-0 flex-1 rounded bg-black/40 px-3 text-sm outline-none focus:ring-1 focus:ring-white/30" />
-                <button disabled={busy || !pepperId.trim()} className="flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-black disabled:opacity-50"><UserPlusIcon size={17} /> Connect</button>
+                <input value={pepperId} onChange={(event) => setPepperId(event.target.value)} aria-label="Friend’s Pepper ID" placeholder="Enter a friend’s Pepper ID" className="field h-10 min-w-0 flex-1 basis-48 px-3 text-sm" />
+                <Button type="submit" disabled={busy || !pepperId.trim()} icon={<UserPlusIcon size={16} />}>Connect</Button>
               </form>
             </div>
-          </div>
-        </section>
+          </ProfileCard>
 
-        <section className="rounded-xl bg-card p-5">
-          <div className="flex items-start justify-between gap-4">
-            <div><h2 className="text-lg font-bold">Your activity privacy</h2><p className="mt-1 text-sm text-subdued">Choose which accepted contacts can see what you’re playing.</p></div>
-            <label className="flex shrink-0 items-center gap-2 text-sm font-semibold"><input aria-label="Share listening activity" type="checkbox" checked={sharing} disabled={!me || savingPrivacy} onChange={(event) => void savePrivacy(event.target.checked, !sharing && !visibleTo.length ? "contacts" : audience, visibleTo)} className="h-5 w-5 accent-[#1ed760]" /> Share</label>
-          </div>
-          {sharing && <div className="mt-4 space-y-2 border-t border-white/10 pt-4">
-            <label className="flex flex-wrap items-center gap-3 text-sm font-semibold">
-              Visible to
-              <select value={audience} disabled={!me || savingPrivacy} onChange={(event) => void savePrivacy(true, event.target.value === "contacts" ? "contacts" : "selected", visibleTo)} className="rounded bg-surface px-3 py-2">
-                <option value="contacts">All accepted contacts</option>
-                <option value="selected">Selected contacts</option>
-              </select>
-            </label>
-            {audience === "selected" && (accepted.length ? accepted.map((contact) => <label key={contact.user.uid} className="flex items-center gap-3 rounded bg-black/20 px-3 py-2 text-sm">
-              <input type="checkbox" checked={visibleTo.includes(contact.user.uid)} disabled={savingPrivacy} onChange={(event) => {
-                const next = event.target.checked ? [...visibleTo, contact.user.uid] : visibleTo.filter((uid) => uid !== contact.user.uid);
-                void savePrivacy(true, "selected", next);
-              }} className="h-4 w-4 accent-[#1ed760]" /> {contact.user.name}
-            </label>) : <p className="text-sm text-subdued">Accept a contact request to choose who can see your activity.</p>)}
-          </div>}
-        </section>
+          <Plate as="section" className="p-5">
+            <h2 className="text-[15px] font-semibold">Your activity privacy</h2>
+            <p className="mt-1 text-[13px] text-subdued">Choose which accepted contacts can see what you’re playing.</p>
+            <PillToggles
+              control="checkbox"
+              label="Sharing"
+              className="mt-3"
+              items={[{ id: "share", label: "Share listening activity", icon: sharing ? <CheckIcon size={16} /> : <UsersIcon size={18} />, pressed: sharing, disabled: !me || savingPrivacy, onToggle: () => void savePrivacy(!sharing, !sharing && !visibleTo.length ? "contacts" : audience, visibleTo) }]}
+            />
+            {sharing && (
+              <div className="mt-4 space-y-3 border-t border-hair pt-4">
+                <label className="flex flex-wrap items-center justify-between gap-3 text-sm font-semibold">
+                  Visible to
+                  <select value={audience} disabled={!me || savingPrivacy} onChange={(event) => void savePrivacy(true, event.target.value === "contacts" ? "contacts" : "selected", visibleTo)} className="field h-10 w-auto px-3 text-sm">
+                    <option value="contacts">All accepted contacts</option>
+                    <option value="selected">Selected contacts</option>
+                  </select>
+                </label>
+                {audience === "selected" && (accepted.length ? (
+                  <PillToggles
+                    control="checkbox"
+                    label="Contacts who can see your activity"
+                    className="flex-wrap [&>*]:basis-36"
+                    items={accepted.map((contact) => {
+                      const on = visibleTo.includes(contact.user.uid);
+                      return {
+                        id: contact.user.uid,
+                        label: contact.user.name,
+                        icon: on ? <CheckIcon size={15} /> : <PersonAvatar name={contact.user.name} src={contact.user.photoURL} size={22} />,
+                        pressed: on,
+                        disabled: savingPrivacy,
+                        onToggle: () => void savePrivacy(true, "selected", on ? visibleTo.filter((uid) => uid !== contact.user.uid) : [...visibleTo, contact.user.uid]),
+                      };
+                    })}
+                  />
+                ) : <p className="text-[13px] text-subdued">Accept a contact request to choose who can see your activity.</p>)}
+              </div>
+            )}
+          </Plate>
+        </div>
       </div>
     </div>
   );

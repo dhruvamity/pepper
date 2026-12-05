@@ -188,6 +188,19 @@ for (const theme of THEMES) {
         await capture(page, theme, size, screen, tall);
       };
       await visit("/", "home", true);
+      if (size === "desktop") {
+        await page.keyboard.press("Control+k");
+        const quick = page.getByRole("dialog", { name: "Quick search" });
+        await quick.getByRole("textbox", { name: "Search songs, artists and albums" }).fill("a");
+        await capture(page, theme, size, "quick-search");
+        // Arrow keys walk from the field into the results and back.
+        await page.keyboard.press("ArrowDown");
+        await expect(quick.locator("[data-nav-target]").first()).toBeFocused();
+        await page.keyboard.press("ArrowUp");
+        await expect(quick.getByRole("textbox")).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(quick).toBeHidden();
+      }
       await visit("/search", "search");
       await page.getByRole("textbox", { name: "Search songs, artists and albums" }).fill("a");
       await capture(page, theme, size, "search-results", true);

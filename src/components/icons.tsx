@@ -21,6 +21,7 @@ import {
   CloudRainIcon as PhCloudRain,
   CompassIcon as PhCompass,
   CopyIcon as PhCopy,
+  CrownIcon as PhCrown,
   DotsSixVerticalIcon as PhGrip,
   DotsThreeIcon as PhDots,
   FireIcon as PhFire,
@@ -40,6 +41,7 @@ import {
   PlayIcon as PhPlay,
   PlusCircleIcon as PhPlusCircle,
   PlusIcon as PhPlus,
+  PulseIcon as PhPulse,
   QrCodeIcon as PhQrCode,
   QueueIcon as PhQueue,
   RepeatIcon as PhRepeat,
@@ -115,6 +117,7 @@ export const CloseIcon = make(PhX);
 export const CloudRainIcon = make(PhCloudRain);
 export const CompassIcon = make(PhCompass);
 export const CopyIcon = make(PhCopy);
+export const CrownIcon = make(PhCrown, "fill");
 export const EditIcon = make(PhPencil);
 export const FireIcon = make(PhFire);
 export const GridIcon = make(PhSquares);
@@ -130,6 +133,7 @@ export const MoreIcon = make(PhDots, "bold");
 export const MusicNoteIcon = make(PhMusicNote);
 export const PlusCircleIcon = make(PhPlusCircle);
 export const PlusIcon = make(PhPlus);
+export const PulseIcon = make(PhPulse, "bold");
 export const QrCodeIcon = make(PhQrCode);
 export const QueueIcon = make(PhQueue);
 export const RadioIcon = make(PhBroadcast);

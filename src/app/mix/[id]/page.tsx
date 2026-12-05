@@ -28,9 +28,9 @@ export default function MixPage() {
         art={<MixArt mix={mix} className="w-full" />}
         meta={
           <>
-            <span className="font-bold">Made for {user?.name}</span>
-            <span className="text-white/70">
-              • {tracks.length} songs, {formatLongDuration(tracks.reduce((a, t) => a + t.durationMs, 0))}
+            <span className="font-semibold">Made for {user?.name}</span>
+            <span className="meta text-essential/70">
+              · {tracks.length} songs, {formatLongDuration(tracks.reduce((a, t) => a + t.durationMs, 0))}
             </span>
           </>
         }

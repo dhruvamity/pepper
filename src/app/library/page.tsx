@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { ChartIcon, Equalizer, PlusIcon } from "@/components/icons";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { ChartIcon, Equalizer, GridIcon, ListIcon, PlusIcon } from "@/components/icons";
+import { cx } from "@/components/kit/cx";
+import { Plate } from "@/components/kit/plate";
+import { Segmented } from "@/components/kit/segmented";
 import { Avatar, TopBar } from "@/components/nav/top-bar";
 import { Collage, Cover } from "@/components/ui/cover";
-import { AlbumCard, ArtistCard, LikedArt, PlaylistCard } from "@/components/ui/media";
+import { LikedTile } from "@/components/ui/liked-tile";
+import { AlbumCard, ArtistCard, PlaylistCard } from "@/components/ui/media";
 import { PlayButton } from "@/components/ui/play-button";
 import { artistImage, useCatalog } from "@/lib/client/catalog";
 import { useMe, usePlaylistActions } from "@/lib/client/me";
@@ -16,6 +20,39 @@ import { useUI } from "@/lib/client/ui";
 import type { ImageSet } from "@/lib/types";
 
 type Filter = "all" | "playlists" | "artists" | "albums";
+type View = "list" | "grid";
+
+const VIEW_KEY = "pepper.libraryView";
+const WIDE = "(min-width: 640px)";
+const viewListeners = new Set<() => void>();
+
+/** List on phones and grid on larger screens, until the listener picks one; the pick is remembered. */
+function useLibraryView(): [View, (view: View) => void] {
+  const view = useSyncExternalStore(
+    (notify) => {
+      viewListeners.add(notify);
+      const media = window.matchMedia(WIDE);
+      media.addEventListener("change", notify);
+      return () => {
+        viewListeners.delete(notify);
+        media.removeEventListener("change", notify);
+      };
+    },
+    (): View => {
+      const saved = localStorage.getItem(VIEW_KEY);
+      return saved === "list" || saved === "grid" ? saved : window.matchMedia(WIDE).matches ? "grid" : "list";
+    },
+    (): View => "list",
+  );
+  return [
+    view,
+    (next) => {
+      localStorage.setItem(VIEW_KEY, next);
+      viewListeners.forEach((notify) => notify());
+    },
+  ];
+}
+
 interface Item {
   key: string;
   kind: "playlist" | "artist" | "album";
@@ -33,15 +70,15 @@ function Row({ item }: { item: Item }) {
   const playing = usePlayer((s) => s.playing);
   const active = ctx?.id === item.id;
   return (
-    <Link href={item.href} className="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-white/10 active:bg-white/5">
+    <Link href={item.href} className="ow-tap flex items-center gap-3 rounded-control px-2 py-2">
       {item.images ? (
-        <Collage images={item.images} className="h-16 w-16 shrink-0" />
+        <Collage images={item.images} className="h-14 w-14 shrink-0" />
       ) : (
-        <Cover image={item.image} className="h-16 w-16 shrink-0" rounded={item.kind === "artist" ? "rounded-full" : "rounded-cover"} kind={item.kind === "artist" ? "artist" : "track"} />
+        <Cover image={item.image} className="h-14 w-14 shrink-0" rounded={item.kind === "artist" ? "rounded-full" : "rounded-cover"} kind={item.kind === "artist" ? "artist" : "track"} />
       )}
       <div className="min-w-0 flex-1">
-        <div className={`truncate text-base ${active ? "text-accent" : "text-white"}`}>{item.title}</div>
-        <div className="truncate text-sm text-subdued">{item.subtitle}</div>
+        <div className={cx("truncate text-[15px] font-medium", active ? "text-accent" : "text-essential")}>{item.title}</div>
+        <div className="meta mt-0.5 truncate text-xs capitalize text-subdued">{item.subtitle}</div>
       </div>
       {active && <Equalizer playing={playing} className="mr-2" />}
     </Link>
@@ -56,6 +93,7 @@ export default function LibraryPage() {
   const openProfile = useUI((s) => s.setProfileOpen);
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<"recent" | "alpha">("recent");
+  const [view, setView] = useLibraryView();
   const likedIds = useMemo(
     () =>
       Object.entries(me?.library.likes ?? {})
@@ -75,7 +113,7 @@ export default function LibraryPage() {
         kind: "playlist",
         id: p.id,
         title: p.name,
-        subtitle: p.shared ? "Playlist" : `Playlist • ${p.ownerName}`,
+        subtitle: p.shared ? `Playlist · ${p.trackIds.length} songs` : `Playlist · ${p.ownerName}`,
         href: `/playlist/${p.id}`,
         images: p.trackIds.slice(0, 4).map((id) => catalog.byId.get(id)?.cover),
         at: p.updatedAt,
@@ -89,7 +127,7 @@ export default function LibraryPage() {
         kind: "playlist",
         id,
         title: p.name,
-        subtitle: p.shared ? "Playlist" : `Playlist • ${p.ownerName}`,
+        subtitle: p.shared ? `Playlist · ${p.trackIds.length} songs` : `Playlist · ${p.ownerName}`,
         href: `/playlist/${id}`,
         images: p.trackIds.slice(0, 4).map((t) => catalog.byId.get(t)?.cover),
         at,
@@ -101,7 +139,7 @@ export default function LibraryPage() {
     }
     for (const [id, at] of Object.entries(me.library.albums)) {
       const a = catalog.albums.get(id);
-      if (a) out.push({ key: `l-${id}`, kind: "album", id, title: a.title, subtitle: `${a.kind} • ${a.artist.name}`, href: `/album/${id}`, image: a.cover, at });
+      if (a) out.push({ key: `l-${id}`, kind: "album", id, title: a.title, subtitle: `${a.kind} · ${a.artist.name}`, href: `/album/${id}`, image: a.cover, at });
     }
     return out
       .filter((i) => filter === "all" || `${i.kind}s` === filter)
@@ -113,15 +151,18 @@ export default function LibraryPage() {
     .map((id) => catalog?.byId.get(id))
     .filter(Boolean)
     .map((t) => `${t!.artists[0]?.name} ${t!.title}`)
-    .join(" • ");
+    .join(" · ");
+
+  const showLiked = filter === "all" || filter === "playlists";
+  const likedCount = `${likedIds.length} liked song${likedIds.length === 1 ? "" : "s"}`;
 
   return (
-    <div>
+    <div className="pb-4">
       <TopBar showBack={false}>
-        <button type="button" onClick={() => openProfile(true)} className="md:hidden" aria-label="Account">
+        <button type="button" onClick={() => openProfile(true)} className="rounded-full md:hidden" aria-label="Account">
           <Avatar size={32} />
         </button>
-        <h1 className="text-2xl font-bold">Your Library</h1>
+        <h1 className="truncate text-2xl font-semibold">Your Library</h1>
         <Link href="/stats" className="ow-tap ml-auto flex h-8 items-center gap-1.5 rounded-full bg-well px-3 text-[13px] font-semibold shadow-rim md:hidden">
           <ChartIcon size={16} />
           Stats
@@ -133,73 +174,88 @@ export default function LibraryPage() {
             const p = await createPlaylist();
             router.push(`/playlist/${p.id}`);
           }}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-subdued hover:bg-white/10 hover:text-white md:hidden"
+          className="ow-tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-subdued md:hidden"
         >
           <PlusIcon size={22} />
         </button>
       </TopBar>
 
-      <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3 sm:px-6">
-        {(["playlists", "artists", "albums"] as const).map((f) => (
-          <button
-            key={f}
-            type="button"
-            onClick={() => setFilter(filter === f ? "all" : f)}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold capitalize transition-colors ${filter === f ? "bg-white text-black" : "bg-white/10 text-white hover:bg-white/20"}`}
-          >
-            {f}
+      <div className="px-4 sm:px-6">
+        <Segmented
+          size="sm"
+          label="Show in your library"
+          options={[
+            { value: "all", label: "All" },
+            { value: "playlists", label: "Playlists" },
+            { value: "artists", label: "Artists" },
+            { value: "albums", label: "Albums" },
+          ]}
+          value={filter}
+          onChange={setFilter}
+        />
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <button type="button" onClick={() => setSort(sort === "recent" ? "alpha" : "recent")} className="ow-tap meta -ml-2 rounded-full px-2 py-1 text-xs text-subdued">
+            {sort === "recent" ? "Recents" : "Alphabetical"}
           </button>
-        ))}
-        <button type="button" onClick={() => setSort(sort === "recent" ? "alpha" : "recent")} className="ml-auto shrink-0 px-2 text-sm font-semibold text-subdued hover:text-white">
-          {sort === "recent" ? "Recents" : "Alphabetical"}
-        </button>
+          <Segmented
+            size="sm"
+            label="Layout"
+            options={[
+              { value: "list", label: <span className="sr-only">List</span>, icon: <ListIcon size={15} /> },
+              { value: "grid", label: <span className="sr-only">Grid</span>, icon: <GridIcon size={15} /> },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+        </div>
       </div>
 
-      {/* Phones: list (Spotify mobile) */}
-      <div className="px-2 sm:hidden">
-        {(filter === "all" || filter === "playlists") && (
-          <Link href="/liked" className="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-white/10">
-            <LikedArt className="h-16 w-16 shrink-0 rounded" />
-            <div className="min-w-0">
-              <div className="text-base">Liked Songs</div>
-              <div className="text-sm text-subdued">Playlist • {likedIds.length} songs</div>
-            </div>
-          </Link>
-        )}
-        {items.map((i) => (
-          <Row key={i.key} item={i} />
-        ))}
-      </div>
-
-      {/* Larger screens: grid with the wide Liked Songs card (Figma frame 8) */}
-      <div className="hidden gap-6 px-6 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
-        {(filter === "all" || filter === "playlists") && (
-          <Link href="/liked" className="group relative col-span-2 flex min-h-[270px] flex-col justify-end gap-5 rounded-lg bg-gradient-to-br from-[#450af5] to-[#8e8ee5] p-5">
-            <p className="line-clamp-3 text-base text-white/90">{preview || "Songs you like will appear here"}</p>
-            <div>
-              <div className="text-[32px] font-bold leading-tight">Liked Songs</div>
-              <div className="mt-1 text-sm">
-                {likedIds.length} liked song{likedIds.length === 1 ? "" : "s"}
+      {view === "list" ? (
+        <div className="mt-2 px-2 sm:px-4">
+          {showLiked && (
+            <Link href="/liked" className="ow-tap flex items-center gap-3 rounded-control px-2 py-2">
+              <LikedTile className="h-14 w-14 rounded-cover" />
+              <div className="min-w-0">
+                <div className="truncate text-[15px] font-medium">Liked Songs</div>
+                <div className="meta mt-0.5 text-xs text-subdued">Pinned · {likedCount}</div>
               </div>
-            </div>
-            {likedIds.length > 0 && (
-              <div className={`absolute bottom-5 right-5 transition-all ${likedPb.isPlaying ? "opacity-100" : "translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100"}`}>
-                <PlayButton playing={likedPb.isPlaying} onClick={likedPb.toggle} />
-              </div>
-            )}
-          </Link>
-        )}
-        {items.map((i) => {
-          if (i.kind === "playlist") {
-            const p = me!.playlists.find((x) => x.id === i.id) ?? catalog!.playlists.get(i.id)!;
-            return <PlaylistCard key={i.key} playlist={p} />;
-          }
-          if (i.kind === "artist") return <ArtistCard key={i.key} artist={catalog!.artists.get(i.id)!} />;
-          return <AlbumCard key={i.key} album={catalog!.albums.get(i.id)!} />;
-        })}
-      </div>
+            </Link>
+          )}
+          {items.map((i) => (
+            <Row key={i.key} item={i} />
+          ))}
+        </div>
+      ) : (
+        <div className="mt-4 grid grid-cols-2 gap-3 px-4 sm:grid-cols-[repeat(auto-fill,minmax(172px,1fr))] sm:gap-4 sm:px-6 [&>*]:w-auto!">
+          {showLiked && (
+            <Plate hue="var(--color-accent)" glow={0.42} grain className="col-span-2 min-h-[220px]">
+              <Link href="/liked" className="ow-tap flex h-full flex-col justify-between gap-5 rounded-[inherit] p-5">
+                <LikedTile className="h-16 w-16 rounded-control" />
+                <span className="block pr-14">
+                  <span className="line-clamp-2 text-[13px] text-essential/75">{preview || "Songs you like will appear here"}</span>
+                  <span className="mt-3 block font-display text-3xl font-semibold tracking-tight">Liked Songs</span>
+                  <span className="meta mt-1 block text-xs text-essential/75">{likedCount}</span>
+                </span>
+              </Link>
+              {likedIds.length > 0 && (
+                <span className="absolute bottom-5 right-5">
+                  <PlayButton size="md" playing={likedPb.isPlaying} onClick={likedPb.toggle} label={likedPb.isPlaying ? "Pause" : "Play Liked Songs"} />
+                </span>
+              )}
+            </Plate>
+          )}
+          {items.map((i) => {
+            if (i.kind === "playlist") {
+              const p = me!.playlists.find((x) => x.id === i.id) ?? catalog!.playlists.get(i.id)!;
+              return <PlaylistCard key={i.key} playlist={p} />;
+            }
+            if (i.kind === "artist") return <ArtistCard key={i.key} artist={catalog!.artists.get(i.id)!} />;
+            return <AlbumCard key={i.key} album={catalog!.albums.get(i.id)!} />;
+          })}
+        </div>
+      )}
 
-      {me && !items.length && filter !== "all" && <p className="px-6 py-10 text-center text-subdued">Nothing here yet — follow artists and save albums to see them in your library.</p>}
+      {me && !items.length && filter !== "all" && <p className="px-6 py-10 text-center text-sm text-subdued">Nothing here yet — follow artists and save albums to see them in your library.</p>}
     </div>
   );
 }
