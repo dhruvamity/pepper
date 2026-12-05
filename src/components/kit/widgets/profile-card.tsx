@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CheckIcon, CopyIcon } from "../../icons";
 import { PersonAvatar } from "../avatar";
@@ -40,12 +41,12 @@ function IdChip({ id, onCopy, className }: { id: string; onCopy?: (ok: boolean) 
 }
 
 /** The same person as one row in a list: avatar, name, Pepper ID and actions. */
-export function ProfileRow({ name, avatar, detail, id, onCopy, actions }: { name: string; avatar?: string; detail?: ReactNode; id: string; onCopy?: (ok: boolean) => void; actions?: ReactNode }) {
+export function ProfileRow({ name, href, avatar, detail, id, onCopy, actions }: { name: string; /** Their profile page. */ href?: string; avatar?: string; detail?: ReactNode; id: string; onCopy?: (ok: boolean) => void; actions?: ReactNode }) {
   return (
     <Plate as="li" className="flex flex-wrap items-center gap-3 p-3">
       <PersonAvatar name={name} src={avatar} size={44} />
       <div className="min-w-0 flex-1 basis-36">
-        <div className="truncate text-sm font-semibold">{name}</div>
+        <div className="truncate text-sm font-semibold">{href ? <Link href={href} className="hover:underline">{name}</Link> : name}</div>
         {detail && <div className="truncate text-xs text-subdued">{detail}</div>}
         <IdChip id={id} onCopy={onCopy} className="mt-1.5 max-w-full" />
       </div>

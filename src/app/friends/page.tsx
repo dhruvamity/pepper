@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { TopBar } from "@/components/nav/top-bar";
@@ -11,37 +10,28 @@ import { Plate } from "@/components/kit/plate";
 import { ActivityTimeline, type ActivityItem } from "@/components/kit/widgets/activity-timeline";
 import { FriendRequests, type RequestRow } from "@/components/kit/widgets/friend-requests";
 import { PillToggles } from "@/components/kit/widgets/pill-toggles";
-import { ProfileCard, ProfileRow } from "@/components/kit/widgets/profile-card";
+import { ProfileRow } from "@/components/kit/widgets/profile-card";
+import { InviteCard } from "@/components/social/invite-card";
 import { Cover } from "@/components/ui/cover";
 import { activityPrivacy } from "@/lib/activity";
 import { api, fetcher } from "@/lib/client/api";
 import { joinListeningJam, respondToJamRequest, requestListeningJam, sendJamAction, setJamOpen, useJam } from "@/lib/client/jam";
 import { useMe } from "@/lib/client/me";
+import { useLiveActivity, type SocialResponse } from "@/lib/client/social";
 import { toast } from "@/lib/client/toast";
 import { useCatalog } from "@/lib/client/catalog";
-import type { JamRequest, ListeningActivity, UserProfile } from "@/lib/types";
-import { CheckIcon, CloseIcon, QrCodeIcon, UserPlusIcon, UsersIcon } from "@/components/icons";
+import { CheckIcon, CloseIcon, UsersIcon } from "@/components/icons";
 import { timeAgo } from "@/lib/util";
-
-interface Contact {
-  id: string;
-  status: "pending" | "accepted" | "declined";
-  requestedBy: string;
-  user: Pick<UserProfile, "uid" | "name" | "photoURL">;
-  activity: ListeningActivity | null;
-}
-interface SocialResponse { connections: Contact[]; jamRequests: JamRequest[] }
 
 export default function FriendsPage() {
   const { data: me, mutate: mutateMe } = useMe();
   const { data: social, mutate: refreshSocial } = useSWR<SocialResponse>("/api/connections", fetcher, { refreshInterval: 15_000 });
   const { catalog } = useCatalog();
+  // Pushed as it changes; the polled list covers the moments before the stream answers.
+  const live = useLiveActivity(Boolean(me));
   const { mutate } = useSWRConfig();
-  const [pepperId, setPepperId] = useState("");
-  const [busy, setBusy] = useState(false);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [sendingInvite, setSendingInvite] = useState(false);
-  const [showQr, setShowQr] = useState(false);
   const room = useJam((s) => s.room);
   const connection = useJam((s) => s.connection);
   const { activitySharing: sharing, activityAudience: audience, activityVisibleTo: visibleTo } = activityPrivacy(me?.user);
@@ -59,6 +49,17 @@ export default function FriendsPage() {
       else await api("/api/connections", { method: "PATCH", body: { userId, action } });
       await Promise.all([refreshSocial(), mutate("/api/me")]);
     } catch (error) { toast((error as Error).message, "error"); }
+  }
+
+  async function saveProfile(patch: { profileVisibility?: "everyone" | "contacts"; showTopArtists?: boolean }) {
+    try {
+      await api("/api/me/profile", { method: "PATCH", body: patch });
+      await mutateMe();
+      toast("Profile settings saved");
+    } catch (error) {
+      toast((error as Error).message, "error");
+      await mutateMe();
+    }
   }
 
   async function savePrivacy(nextSharing: boolean, nextAudience: typeof audience, nextVisible: string[]) {
@@ -133,6 +134,7 @@ export default function FriendsPage() {
   ];
 
   const listening: ActivityItem[] = accepted
+    .map((contact) => ({ ...contact, activity: live ? live.get(contact.user.uid) ?? null : contact.activity }))
     .filter((contact) => contact.activity)
     .sort((a, b) => b.activity!.updatedAt - a.activity!.updatedAt)
     .map((contact) => {
@@ -197,6 +199,7 @@ export default function FriendsPage() {
                       key={contact.user.uid}
                       name={contact.user.name}
                       avatar={contact.user.photoURL}
+                      href={`/user/${contact.user.uid}`}
                       id={contact.user.uid}
                       onCopy={copied}
                       actions={
@@ -228,47 +231,37 @@ export default function FriendsPage() {
                 })}
               </ul>
             ) : (
-              <Plate className="p-5 text-[13px] text-subdued">No contacts yet. Share your Pepper ID to get started.</Plate>
+              <Plate className="p-5 text-[13px] text-subdued">No contacts yet. Share your invite link to get started.</Plate>
             )}
           </section>
         </div>
 
         <div className="min-w-0 space-y-4">
-          <ProfileCard
-            name={me?.user.name ?? "You"}
-            avatar={me?.user.photoURL}
-            detail="Share your Pepper ID so a friend can ask to connect."
-            id={me?.user.uid}
-            onCopy={copied}
-            actions={
-              <Button size="sm" disabled={!me} aria-expanded={showQr} onClick={() => setShowQr((open) => !open)} icon={<QrCodeIcon size={15} />}>
-                {showQr ? "Hide QR code" : "Show QR code"}
-              </Button>
-            }
-          >
-            <div className="px-2 pb-2">
-              {showQr && me && (
-                <div className="mt-3 flex flex-col items-center gap-2">
-                  <QRCodeSVG value={me.user.uid} size={176} marginSize={3} title="Your Pepper ID as a QR code" className="rounded-control" />
-                  <p className="text-xs text-subdued">A friend scans this to read your ID.</p>
-                </div>
-              )}
-              <form className="mt-4 flex flex-wrap gap-2" onSubmit={async (event) => {
-                event.preventDefault();
-                setBusy(true);
-                try {
-                  const { connection } = await api<{ connection: { status: string } }>("/api/connections", { body: { userId: pepperId.trim() } });
-                  setPepperId(""); await refreshSocial();
-                  toast(connection.status === "accepted" ? "You’re connected" : "Contact request sent");
-                }
-                catch (error) { toast((error as Error).message, "error"); }
-                finally { setBusy(false); }
-              }}>
-                <input value={pepperId} onChange={(event) => setPepperId(event.target.value)} aria-label="Friend’s Pepper ID" placeholder="Enter a friend’s Pepper ID" className="field h-10 min-w-0 flex-1 basis-48 px-3 text-sm" />
-                <Button type="submit" disabled={busy || !pepperId.trim()} icon={<UserPlusIcon size={16} />}>Connect</Button>
-              </form>
+          <InviteCard name={me?.user.name} avatar={me?.user.photoURL} uid={me?.user.uid} onConnected={() => refreshSocial()} />
+
+          <Plate as="section" className="p-5">
+            <h2 className="text-[15px] font-semibold">Your profile</h2>
+            <p className="mt-1 text-[13px] text-subdued">
+              Your name, top artists and public playlists on{" "}
+              <Link href={`/user/${me?.user.uid ?? ""}`} className="font-semibold text-essential underline-offset-2 hover:underline">
+                your profile page
+              </Link>
+              .
+            </p>
+            <div className="mt-4 space-y-3 border-t border-hair pt-4">
+              <label className="flex flex-wrap items-center justify-between gap-3 text-sm font-semibold">
+                Who can open your profile
+                <select value={me?.user.profileVisibility ?? "everyone"} disabled={!me} onChange={(event) => void saveProfile({ profileVisibility: event.target.value as "everyone" | "contacts" })} className="field h-10 w-auto px-3 text-sm">
+                  <option value="everyone">Everyone on Pepper</option>
+                  <option value="contacts">Contacts only</option>
+                </select>
+              </label>
+              <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+                Show my top artists
+                <input type="checkbox" className="switch" checked={me?.user.showTopArtists ?? true} disabled={!me} onChange={(event) => void saveProfile({ showTopArtists: event.target.checked })} />
+              </label>
             </div>
-          </ProfileCard>
+          </Plate>
 
           <Plate as="section" className="p-5">
             <h2 className="text-[15px] font-semibold">Your activity privacy</h2>

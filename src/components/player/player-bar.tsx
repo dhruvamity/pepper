@@ -6,8 +6,9 @@ import { useCatalog } from "@/lib/client/catalog";
 import { jamButtonLabel, setJamOpen, setSharedJamVolume, useJam } from "@/lib/client/jam";
 import { useLibraryActions } from "@/lib/client/me";
 import { usePlayer } from "@/lib/client/player/store";
+import { useUI } from "@/lib/client/ui";
 import { glowHue } from "@/lib/util";
-import { HeartIcon, LyricsIcon, QueueIcon, VolumeIcon, SpeakerIcon, UsersIcon } from "../icons";
+import { HeartIcon, LyricsIcon, QueueIcon, SettingsIcon, SpeakerIcon, UsersIcon, VolumeIcon } from "../icons";
 import { Plate } from "../kit/plate";
 import { Cover } from "../ui/cover";
 import { IconButton } from "../ui/play-button";
@@ -22,6 +23,7 @@ export function PlayerBar() {
   const view = usePlayer((s) => s.view);
   const volume = usePlayer((s) => s.volume);
   const muted = usePlayer((s) => s.muted);
+  const sleeping = usePlayer((s) => s.sleepAt !== null || s.sleepAfterTrack);
   const { isLiked, toggleLike } = useLibraryActions();
   const alexa = useAlexaPlayback();
   const jam = useJam(jamButtonLabel);
@@ -82,6 +84,9 @@ export function PlayerBar() {
           </IconButton>
           <IconButton label="Lyrics & now playing" active={view === "now"} onClick={() => st().setView(view === "now" ? "none" : "now")} disabled={!t}>
             <LyricsIcon size={18} />
+          </IconButton>
+          <IconButton label="Playback settings" active={sleeping} onClick={() => useUI.getState().setPlaybackSettingsOpen(true)}>
+            <SettingsIcon size={18} />
           </IconButton>
           <IconButton label="Queue" active={view === "queue"} onClick={() => st().setView(view === "queue" ? "none" : "queue")}>
             <QueueIcon size={18} />

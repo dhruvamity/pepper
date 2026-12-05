@@ -44,7 +44,7 @@ async function art(from: string, to: string) {
   return { lg, sm, color: from };
 }
 
-let data: { admin: Session; listener: Session; friend: Session; fresh: Session; ids: string[]; curated: List; own: List; albumId: string; artistId: string };
+let data: { admin: Session; listener: Session; friend: Session; fresh: Session; ids: string[]; curated: List; own: List; albumId: string; artistId: string; friendUid: string; invite: string };
 
 test.beforeAll(async () => {
   if (!out) return;
@@ -80,7 +80,8 @@ test.beforeAll(async () => {
   await api("/api/jam-requests", friend, { toUid: me.user.uid, trackId: ids[2] }, "POST", 201);
   const catalog = await api("/api/catalog", listener);
   const first = catalog.tracks.find((t: { id: string }) => t.id === ids[0]);
-  data = { admin, listener, friend, fresh, ids, curated, own, albumId: first.album.id, artistId: first.artists[0].id };
+  const invite = await api("/api/me/invite", friend);
+  data = { admin, listener, friend, fresh, ids, curated, own, albumId: first.album.id, artistId: first.artists[0].id, friendUid: friendMe.user.uid, invite: invite.code };
 });
 
 test.afterAll(async () => {
@@ -176,6 +177,11 @@ for (const theme of THEMES) {
       await fresh.page.goto(origin + "/onboarding");
       await expect(fresh.page.locator("h1").first()).toBeVisible();
       await capture(fresh.page, theme, size, "onboarding");
+      if (theme === "pepper") {
+        await fresh.page.goto(origin + "/");
+        await expect(fresh.page.getByRole("region", { name: "Pick your favourite artists" })).toBeVisible();
+        await capture(fresh.page, theme, size, "home-new");
+      }
       await fresh.context.close();
 
       const { context, page, errors } = await open(browser, theme, size, data.listener);
@@ -209,6 +215,21 @@ for (const theme of THEMES) {
       await visit("/liked", "liked");
       await visit("/stats", "stats", true);
       await visit("/friends", "friends", true);
+      await visit(`/user/${data.friendUid}`, "user", true);
+      await visit(`/add/${data.invite}`, "invite");
+      await visit("/you", "you", true);
+      await page.getByRole("button", { name: /^Playback settings/ }).first().click();
+      await expect(page.getByRole("dialog", { name: "Playback settings" })).toBeVisible();
+      await capture(page, theme, size, "playback-settings");
+      await page.keyboard.press("Escape");
+      if (theme === "pepper") {
+        await page.goto(origin + `/playlist/${data.own.id}`);
+        await page.getByRole("button", { name: "Playlist options" }).click();
+        await page.getByRole("button", { name: /^Who can see this/ }).click();
+        await expect(page.getByRole("dialog", { name: "Who can see this playlist" })).toBeVisible();
+        await capture(page, theme, size, "playlist-visibility");
+        await page.keyboard.press("Escape");
+      }
 
       await page.goto(origin + content.collection.path);
       await page.getByRole("button", { name: `Play ${content.collection.name}`, exact: true }).first().click();
@@ -220,6 +241,16 @@ for (const theme of THEMES) {
       await page.keyboard.press("Escape");
       await page.waitForTimeout(400);
       if (size === "phone") {
+        // A swipe across the mini player skips; a tap still opens the full player.
+        const mini = page.getByRole("button", { name: /Now playing:.*Open player/ });
+        const before = await mini.getAttribute("aria-label");
+        const box = (await mini.boundingBox())!;
+        await page.mouse.move(box.x + 200, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 60, box.y + box.height / 2, { steps: 8 });
+        await page.mouse.up();
+        await expect(mini).not.toHaveAttribute("aria-label", before!);
+        await expect(page.getByRole("dialog", { name: "Now playing" })).toBeHidden();
         await page.getByRole("button", { name: /Now playing:.*Open player/ }).click();
         await capture(page, theme, size, "now-playing", true);
       }

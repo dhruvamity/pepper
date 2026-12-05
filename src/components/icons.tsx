@@ -30,6 +30,7 @@ import {
   FunnelIcon as PhFunnel,
   GaugeIcon as PhGauge,
   GearIcon as PhGear,
+  GlobeIcon as PhGlobe,
   HardDrivesIcon as PhStorage,
   HeadphonesIcon as PhHeadphones,
   HeartIcon as PhHeart,
@@ -37,8 +38,11 @@ import {
   InfoIcon as PhInfo,
   LinkSimpleIcon as PhLink,
   ListIcon as PhList,
+  ListPlusIcon as PhListPlus,
+  LockSimpleIcon as PhLock,
   MagnifyingGlassIcon as PhSearch,
   MicrophoneStageIcon as PhMicrophone,
+  MoonIcon as PhMoon,
   MusicNoteIcon as PhMusicNote,
   PauseIcon as PhPause,
   PencilSimpleIcon as PhPencil,
@@ -134,6 +138,7 @@ export const RetryIcon = make(PhRetry, "bold");
 export const StorageIcon = make(PhStorage, "fill");
 export const TrendDownIcon = make(PhTrendDown, "bold");
 export const TrendUpIcon = make(PhTrendUp, "bold");
+export const GlobeIcon = make(PhGlobe);
 export const GridIcon = make(PhSquares);
 export const GripIcon = make(PhGrip, "bold");
 export const HeadphonesIcon = make(PhHeadphones);
@@ -141,8 +146,11 @@ export const HistoryIcon = make(PhHistory);
 export const InfoIcon = make(PhInfo, "fill");
 export const LinkIcon = make(PhLink);
 export const ListIcon = make(PhList);
+export const ListPlusIcon = make(PhListPlus);
+export const LockIcon = make(PhLock);
 export const LogoutIcon = make(PhSignOut);
 export const LyricsIcon = make(PhMicrophone);
+export const MoonIcon = make(PhMoon, "fill");
 export const MoreIcon = make(PhDots, "bold");
 export const MusicNoteIcon = make(PhMusicNote);
 export const PlusCircleIcon = make(PhPlusCircle);

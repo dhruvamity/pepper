@@ -8,6 +8,7 @@ import { Avatar, TopBar } from "@/components/nav/top-bar";
 import { Section } from "@/components/ui/cards";
 import { EmptyState } from "@/components/ui/collection";
 import { AlbumCard, ArtistCard, MixCard, PlaylistCard, TrackCard } from "@/components/ui/media";
+import { OnboardingCard } from "@/components/ui/onboarding-card";
 import { ShortcutTiles } from "@/components/ui/shortcut-tiles";
 import { fetcher } from "@/lib/client/api";
 import { useCatalog } from "@/lib/client/catalog";
@@ -179,6 +180,8 @@ export default function HomePage() {
           )}
         </Plate>
       </div>
+
+      <OnboardingCard />
 
       {loading && (
         <div aria-hidden className="mt-6 animate-pulse px-4 sm:px-6">

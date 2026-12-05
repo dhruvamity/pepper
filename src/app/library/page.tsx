@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
+import useSWR from "swr";
 import { ChartIcon, Equalizer, GridIcon, ListIcon, PlusIcon } from "@/components/icons";
 import { cx } from "@/components/kit/cx";
 import { Plate } from "@/components/kit/plate";
@@ -12,14 +13,16 @@ import { Collage, Cover } from "@/components/ui/cover";
 import { LikedTile } from "@/components/ui/liked-tile";
 import { AlbumCard, ArtistCard, PlaylistCard } from "@/components/ui/media";
 import { PlayButton } from "@/components/ui/play-button";
+import { fetcher } from "@/lib/client/api";
 import { artistImage, useCatalog } from "@/lib/client/catalog";
 import { useMe, usePlaylistActions } from "@/lib/client/me";
 import { useCollectionPlayback } from "@/lib/client/player/hooks";
 import { usePlayer } from "@/lib/client/player/store";
+import { useLocalSetting } from "@/lib/client/settings";
 import { useUI } from "@/lib/client/ui";
-import type { ImageSet } from "@/lib/types";
+import type { ImageSet, PlaySourceType, Playlist } from "@/lib/types";
 
-type Filter = "all" | "playlists" | "artists" | "albums";
+type Filter = "all" | "playlists" | "artists" | "albums" | "recent";
 type View = "list" | "grid";
 
 const VIEW_KEY = "pepper.libraryView";
@@ -64,6 +67,11 @@ interface Item {
   images?: (ImageSet | undefined)[];
   at: number;
 }
+interface RecentPlay {
+  trackId: string;
+  at: number;
+  source?: { type: PlaySourceType; id?: string };
+}
 
 function Row({ item }: { item: Item }) {
   const ctx = usePlayer((s) => s.context);
@@ -91,9 +99,10 @@ export default function LibraryPage() {
   const { catalog } = useCatalog();
   const router = useRouter();
   const openProfile = useUI((s) => s.setProfileOpen);
-  const [filter, setFilter] = useState<Filter>("all");
-  const [sort, setSort] = useState<"recent" | "alpha">("recent");
+  const [filter, setFilter] = useLocalSetting<Filter>("pepper.libraryFilter", "all");
+  const [sort, setSort] = useLocalSetting<"recent" | "alpha">("pepper.librarySort", "recent");
   const [view, setView] = useLibraryView();
+  const { data: stats } = useSWR<{ recent: RecentPlay[] }>(filter === "recent" && me ? "/api/me/stats" : null, fetcher, { revalidateOnFocus: false });
   const likedIds = useMemo(
     () =>
       Object.entries(me?.library.likes ?? {})
@@ -104,47 +113,73 @@ export default function LibraryPage() {
   );
   const likedPb = useCollectionPlayback({ type: "liked", name: "Liked Songs", href: "/liked" }, likedIds);
 
+  const playlistById = useMemo(() => {
+    const map = new Map<string, Playlist>();
+    for (const p of catalog?.playlists.values() ?? []) map.set(p.id, p);
+    for (const p of me?.savedPlaylists ?? []) map.set(p.id, p);
+    for (const p of me?.playlists ?? []) map.set(p.id, p);
+    return map;
+  }, [catalog, me]);
+
   const items = useMemo(() => {
     if (!me || !catalog) return [];
-    const out: Item[] = [];
-    for (const p of me.playlists) {
-      out.push({
-        key: `p-${p.id}`,
-        kind: "playlist",
-        id: p.id,
-        title: p.name,
-        subtitle: p.shared ? `Playlist · ${p.trackIds.length} songs` : `Playlist · ${p.ownerName}`,
-        href: `/playlist/${p.id}`,
-        images: p.trackIds.slice(0, 4).map((id) => catalog.byId.get(id)?.cover),
-        at: p.updatedAt,
-      });
+    const playlistItem = (p: Playlist, at: number): Item => ({
+      key: `p-${p.id}`,
+      kind: "playlist",
+      id: p.id,
+      title: p.name,
+      subtitle: p.shared ? `Playlist · ${p.trackIds.length} songs` : `Playlist · ${p.ownerName}`,
+      href: `/playlist/${p.id}`,
+      image: p.cover,
+      images: p.cover ? undefined : p.trackIds.slice(0, 4).map((id) => catalog.byId.get(id)?.cover),
+      at,
+    });
+    const artistItem = (id: string, at: number): Item | null => {
+      const a = catalog.artists.get(id);
+      return a ? { key: `a-${id}`, kind: "artist", id, title: a.name, subtitle: "Artist", href: `/artist/${id}`, image: artistImage(a), at } : null;
+    };
+    const albumItem = (id: string, at: number): Item | null => {
+      const a = catalog.albums.get(id);
+      return a ? { key: `l-${id}`, kind: "album", id, title: a.title, subtitle: `${a.kind} · ${a.artist.name}`, href: `/album/${id}`, image: a.cover, at } : null;
+    };
+
+    if (filter === "recent") {
+      // Collections behind the latest plays, newest first, each listed once.
+      const seen = new Set<string>();
+      const out: Item[] = [];
+      for (const play of stats?.recent ?? []) {
+        const track = catalog.byId.get(play.trackId);
+        const source = play.source;
+        let item: Item | null = null;
+        if (source?.type === "playlist" && source.id && playlistById.has(source.id)) item = playlistItem(playlistById.get(source.id)!, play.at);
+        else if (source?.type === "artist" && source.id) item = artistItem(source.id, play.at);
+        else if (track) item = albumItem(track.album.id, play.at);
+        if (item && !seen.has(item.key)) {
+          seen.add(item.key);
+          out.push(item);
+        }
+      }
+      return out;
     }
+
+    const out: Item[] = [];
+    for (const p of me.playlists) out.push(playlistItem(p, p.updatedAt));
     for (const [id, at] of Object.entries(me.library.playlists ?? {})) {
-      const p = catalog.playlists.get(id);
-      if (!p || me.playlists.some((x) => x.id === id)) continue;
-      out.push({
-        key: `p-${id}`,
-        kind: "playlist",
-        id,
-        title: p.name,
-        subtitle: p.shared ? `Playlist · ${p.trackIds.length} songs` : `Playlist · ${p.ownerName}`,
-        href: `/playlist/${id}`,
-        images: p.trackIds.slice(0, 4).map((t) => catalog.byId.get(t)?.cover),
-        at,
-      });
+      const p = playlistById.get(id);
+      if (p && !me.playlists.some((x) => x.id === id)) out.push(playlistItem(p, at));
     }
     for (const [id, at] of Object.entries(me.library.artists)) {
-      const a = catalog.artists.get(id);
-      if (a) out.push({ key: `a-${id}`, kind: "artist", id, title: a.name, subtitle: "Artist", href: `/artist/${id}`, image: artistImage(a), at });
+      const item = artistItem(id, at);
+      if (item) out.push(item);
     }
     for (const [id, at] of Object.entries(me.library.albums)) {
-      const a = catalog.albums.get(id);
-      if (a) out.push({ key: `l-${id}`, kind: "album", id, title: a.title, subtitle: `${a.kind} · ${a.artist.name}`, href: `/album/${id}`, image: a.cover, at });
+      const item = albumItem(id, at);
+      if (item) out.push(item);
     }
     return out
       .filter((i) => filter === "all" || `${i.kind}s` === filter)
       .sort((a, b) => (sort === "alpha" ? a.title.localeCompare(b.title) : b.at - a.at));
-  }, [me, catalog, filter, sort]);
+  }, [me, catalog, filter, sort, stats, playlistById]);
 
   const preview = likedIds
     .slice(0, 3)
@@ -189,14 +224,19 @@ export default function LibraryPage() {
             { value: "playlists", label: "Playlists" },
             { value: "artists", label: "Artists" },
             { value: "albums", label: "Albums" },
+            { value: "recent", label: "Recent" },
           ]}
           value={filter}
           onChange={setFilter}
         />
         <div className="mt-3 flex items-center justify-between gap-3">
-          <button type="button" onClick={() => setSort(sort === "recent" ? "alpha" : "recent")} className="ow-tap meta -ml-2 rounded-full px-2 py-1 text-xs text-subdued">
-            {sort === "recent" ? "Recents" : "Alphabetical"}
-          </button>
+          {filter === "recent" ? (
+            <span className="meta text-xs text-subdued">Recently played</span>
+          ) : (
+            <button type="button" onClick={() => setSort(sort === "recent" ? "alpha" : "recent")} className="ow-tap meta -ml-2 rounded-full px-2 py-1 text-xs text-subdued">
+              {sort === "recent" ? "Recents" : "Alphabetical"}
+            </button>
+          )}
           <Segmented
             size="sm"
             label="Layout"
@@ -246,8 +286,8 @@ export default function LibraryPage() {
           )}
           {items.map((i) => {
             if (i.kind === "playlist") {
-              const p = me!.playlists.find((x) => x.id === i.id) ?? catalog!.playlists.get(i.id)!;
-              return <PlaylistCard key={i.key} playlist={p} />;
+              const p = playlistById.get(i.id);
+              return p ? <PlaylistCard key={i.key} playlist={p} /> : null;
             }
             if (i.kind === "artist") return <ArtistCard key={i.key} artist={catalog!.artists.get(i.id)!} />;
             return <AlbumCard key={i.key} album={catalog!.albums.get(i.id)!} />;
@@ -255,7 +295,9 @@ export default function LibraryPage() {
         </div>
       )}
 
-      {me && !items.length && filter !== "all" && <p className="px-6 py-10 text-center text-sm text-subdued">Nothing here yet — follow artists and save albums to see them in your library.</p>}
+      {me && !items.length && filter !== "all" && (
+        <p className="px-6 py-10 text-center text-sm text-subdued">{filter === "recent" ? (stats ? "Nothing played recently." : "Loading recent plays…") : "Nothing here yet — follow artists and save albums to see them in your library."}</p>
+      )}
     </div>
   );
 }
