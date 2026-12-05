@@ -8,7 +8,7 @@ import { useAppMode } from "@/lib/client/mode";
 import { usePlayer } from "@/lib/client/player/store";
 import { ChartIcon, ChevronDownIcon, Equalizer, HomeIcon, LibraryIcon, PlusIcon, SearchIcon, UploadIcon, UsersIcon } from "../icons";
 import { cx } from "../kit/cx";
-import { Label } from "../kit/text";
+import { Label } from "../kit/label";
 import { Collage } from "../ui/cover";
 import { LikedTile } from "../ui/liked-tile";
 import { ModeSwitcher } from "./mode-switcher";
