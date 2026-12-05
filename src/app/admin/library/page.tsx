@@ -232,7 +232,8 @@ function Editor({ id, open, onClose }: { id: string; open: boolean; onClose: () 
 
 function LibraryInner() {
   const { mutate } = useSWRConfig();
-  const { catalog } = useCatalog();
+  // The library being managed is Pepper's own, whichever mode the app is in.
+  const { catalog } = useCatalog("pepper");
   const { data: pop } = usePopularity();
   const params = useSearchParams();
   const router = useRouter();

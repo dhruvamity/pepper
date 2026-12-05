@@ -103,7 +103,8 @@ export default function AdminDashboard() {
   const { data: longer } = useSWR<Analytics>(days * 2 <= 90 ? `/api/admin/analytics?days=${days * 2}` : null, fetcher);
   // Eight weeks of daily totals: fetched once per visit, not on the dashboard's refresh.
   const { data: retention } = useSWR<{ weeks: number; cohorts: Cohort[]; partial: boolean }>("/api/admin/retention", fetcher, { revalidateOnFocus: false });
-  const { catalog } = useCatalog();
+  // The library being managed is Pepper's own, whichever mode the app is in.
+  const { catalog } = useCatalog("pepper");
   const [showTable, setShowTable] = useState(false);
   const [reconciling, setReconciling] = useState(false);
   const k = data?.kpis;

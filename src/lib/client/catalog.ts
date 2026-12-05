@@ -4,7 +4,7 @@ import useSWR from "swr";
 import type { ArtistInfo, ArtistRef, CatalogSnapshot, CatalogTrack, ImageSet, Playlist } from "@/lib/types";
 import { fold, genreKey } from "@/lib/util";
 import { fetcher } from "./api";
-import { useAppMode } from "./mode";
+import { useAppMode, type AppMode } from "./mode";
 
 export interface AlbumView {
   id: string;
@@ -65,12 +65,13 @@ export interface SearchResults {
 
 const GENRE_COLORS = ["#e13300", "#1e3264", "#8400e7", "#e8115b", "#148a08", "#bc5900", "#509bf5", "#dc148c", "#27856a", "#477d95", "#af2896", "#e91429", "#8d67ab", "#ba5d07", "#0d73ec", "#608108"];
 
-let cached: CatalogIndex | null = null;
-let cachedKey = "";
+/** The last index of each catalogue: admin screens read Pepper's while the app around them may be in Salt. */
+const cache = new Map<string, CatalogIndex>();
 
 function buildIndex(snap: CatalogSnapshot): CatalogIndex {
   const key = `${snap.version}:${snap.tracks.length}:${snap.tracks[0]?.id ?? ""}`;
-  if (cached && cachedKey === key) return cached;
+  const hit = cache.get(key);
+  if (hit) return hit;
   const tracks = [...snap.tracks].sort((a, b) => b.createdAt - a.createdAt);
   const byId = new Map(tracks.map((t) => [t.id, t]));
   const albums = new Map<string, AlbumView>();
@@ -154,7 +155,7 @@ function buildIndex(snap: CatalogSnapshot): CatalogIndex {
   const playlists = new Map((snap.playlists ?? []).map((p) => [p.id, { ...p, trackIds: p.trackIds.filter((id) => byId.has(id)) }]));
   const searchIdx = buildSearch(tracks, [...albums.values()], [...artists.values()], genreList, [...playlists.values()]);
 
-  cached = {
+  const index: CatalogIndex = {
     version: snap.version,
     tracks,
     byId,
@@ -164,8 +165,9 @@ function buildIndex(snap: CatalogSnapshot): CatalogIndex {
     playlists,
     search: searchIdx,
   };
-  cachedKey = key;
-  return cached;
+  if (cache.size >= 2) cache.delete(cache.keys().next().value!);
+  cache.set(key, index);
+  return index;
 }
 
 /* ---------------------------------------------------------------- search */
@@ -276,8 +278,10 @@ function buildSearch(tracks: CatalogTrack[], albums: AlbumView[], artists: Artis
   };
 }
 
-export function useCatalog() {
-  const mode = useAppMode((s) => s.mode);
+/** The catalogue of the current mode, or of `only` where a screen belongs to one of them. */
+export function useCatalog(only?: AppMode) {
+  const current = useAppMode((s) => s.mode);
+  const mode = only ?? current;
   const endpoint = mode === "salt" ? "/api/catalog?mode=salt" : "/api/catalog";
   const { data, error, isLoading, mutate } = useSWR<CatalogSnapshot>(endpoint, fetcher, {
     revalidateOnFocus: true,

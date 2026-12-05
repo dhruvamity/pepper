@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCatalog } from "@/lib/client/catalog";
 import { setJamOpen, startListeningJam, useJam } from "@/lib/client/jam";
 import { useLibraryActions, useMe, usePlaylistActions } from "@/lib/client/me";
+import { useAppMode } from "@/lib/client/mode";
 import { shareLink, startRadio } from "@/lib/client/player/radio";
 import { usePlayer } from "@/lib/client/player/store";
 import { toast } from "@/lib/client/toast";
@@ -23,6 +24,8 @@ export function TrackMenuSheet() {
   const openCredits = useUI((s) => s.openCredits);
   const { catalog } = useCatalog();
   const { data: me } = useMe();
+  // Salt's soundscapes aren't library records, so there is nothing to edit.
+  const salt = useAppMode((s) => s.mode === "salt");
   const { isLiked, toggleLike } = useLibraryActions();
   const router = useRouter();
   const t = menu ? catalog?.byId.get(menu.trackId) : undefined;
@@ -137,7 +140,7 @@ export function TrackMenuSheet() {
         >
           Share
         </SheetItem>
-        {me?.user.isAdmin && (
+        {me?.user.isAdmin && !salt && (
           <SheetItem icon={<EditIcon />} onClick={() => go(`/admin/library?edit=${t.id}`)}>
             Edit details (admin)
           </SheetItem>

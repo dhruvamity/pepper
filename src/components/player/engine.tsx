@@ -17,6 +17,7 @@ import type { CatalogTrack, PlayEndReason, PlayReport } from "@/lib/types";
 import { mediaUrl } from "@/lib/util";
 import { tuneParams } from "@/lib/recs/tune";
 import { savedTune, tuneKey } from "@/lib/client/tune";
+import { rememberCover } from "@/lib/client/last-cover";
 
 interface ActivePlay {
   trackId: string;
@@ -753,6 +754,11 @@ export function PlayerEngine() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [volume, muted, normalize, speed, currentId, catalogReady]);
+
+  // The login screen takes its tint from the last cover played here.
+  const playingId = usePlayer((s) => s.currentId);
+  const coverColor = playingId ? catalog?.byId.get(playingId)?.cover?.color : undefined;
+  useEffect(() => rememberCover(coverColor), [coverColor]);
 
   // ---------------------------------------------------------------- tuning
   // Moving the sliders re-plans what autoplay has lined up.

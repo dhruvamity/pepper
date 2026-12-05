@@ -38,7 +38,9 @@ test("tuning a mix steers the picks and survives a reload", async ({ context, pa
 });
 
 test("a play counts toward today, and the admin sees sources and retention", async ({ context, page }) => {
+  // Both listeners need a saved profile to belong to a joining week, even when this test runs alone.
   const me = await api("/api/me", data.listener);
+  await api("/api/me", data.admin);
   await api("/api/events/play", data.listener, { events: [{ trackId: data.ids[0], startedAt: Date.now() - 40_000, listenedMs: 30_000, durationMs: 30_000, endReason: "ended", source: { type: "mix", id: "m" }, sessionId: "optional", tz: 0 }] });
   const stats = await api("/api/me/stats?tz=0", data.listener);
   expect(stats.days.today.plays).toBeGreaterThanOrEqual(1);
@@ -77,13 +79,36 @@ test("announcements stay dismissed and lead into Salt's focus tools", async ({ c
   await expect(page.getByRole("button", { name: "Start 25 min focus" })).toBeVisible();
 });
 
-test("the login turntable spins only when asked", async ({ page }) => {
+test("the login turntable plays only when asked", async ({ page }) => {
   const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    localStorage.setItem("pepper.lastCoverColor", "#1d4ed8");
+    const Native = window.AudioContext;
+    (window as unknown as { decks: AudioContext[] }).decks = [];
+    window.AudioContext = class extends Native {
+      constructor() { super(); (window as unknown as { decks: AudioContext[] }).decks.push(this); }
+    };
+  });
+  const decks = () => page.evaluate(() => (window as unknown as { decks: AudioContext[] }).decks.map((d) => d.state));
   await page.goto(origin + "/login");
-  const spin = page.getByRole("button", { name: "Spin the record" });
-  await expect(spin).toHaveAttribute("aria-pressed", "false");
-  await spin.click();
-  await expect(page.getByRole("button", { name: "Stop the record" })).toHaveAttribute("aria-pressed", "true");
+  const play = page.getByRole("button", { name: "Play the record" });
+  await expect(play).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("img", { name: "The record, still in its sleeve" })).toBeVisible();
+  expect(await decks()).toEqual([]);
+  await play.click();
+  await expect(page.getByRole("button", { name: "Pause the record" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(decks).toEqual(["running"]);
+  const record = page.getByRole("img", { name: "The record on the platter; drag it to scratch" });
+  const turned = () => record.locator("div").first().evaluate((el) => (el as HTMLElement).style.transform);
+  await expect.poll(turned).toContain("rotate");
+  const box = (await record.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5, { steps: 5 });
+  await page.mouse.up();
+  await page.getByRole("radio", { name: "45" }).click();
+  await page.getByRole("button", { name: "Pause the record" }).click();
+  await expect(page.getByRole("button", { name: "Play the record" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
@@ -99,4 +124,13 @@ test("a phone reaches the timer from the song menu", async ({ browser }) => {
     await expect(page.getByRole("dialog", { name: "Playback settings" }).getByRole("listbox", { name: "Minutes" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   } finally { await context.close(); }
+});
+
+test("admins edit library songs from Salt mode too", async ({ context, page }) => {
+  await authenticate(context, data.admin);
+  await context.addInitScript(() => localStorage.setItem("pepper.appMode", "salt"));
+  await page.goto(origin + "/admin/library");
+  await page.getByRole("button", { name: "Edit E2E Song One", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Edit track" });
+  await expect(editor.getByRole("button", { name: "Save", exact: true })).toBeVisible();
 });

@@ -171,6 +171,9 @@ for (const theme of THEMES) {
       await signedOut.page.goto(origin + "/login");
       await expect(signedOut.page.getByLabel("What should we call you?")).toBeVisible();
       await capture(signedOut.page, theme, size, "login");
+      await signedOut.page.getByRole("button", { name: "Play the record" }).click();
+      await signedOut.page.waitForTimeout(2200);
+      await capture(signedOut.page, theme, size, "login-playing");
       await signedOut.context.close();
 
       const fresh = await open(browser, theme, size, data.fresh);
@@ -303,16 +306,13 @@ for (const theme of THEMES) {
       ]);
       await expect(staff.page.getByRole("button", { name: "Upload", exact: true }).first()).toBeVisible();
       await capture(staff.page, theme, size, "admin-upload-queue", true);
-      // In Salt the admin library lists Salt's catalogue, whose songs have no editable record.
-      if (theme === "pepper") {
-        await staff.page.goto(origin + "/admin/library");
-        await staff.page.getByRole("button", { name: /^Edit / }).first().click();
-        const editor = staff.page.getByRole("dialog", { name: "Edit track" });
-        await expect(editor.getByRole("button", { name: "Save", exact: true })).toBeVisible();
-        await capture(staff.page, theme, size, "admin-edit");
-        await staff.page.keyboard.press("Escape");
-        await expect(editor).toBeHidden();
-      }
+      await staff.page.goto(origin + "/admin/library");
+      await staff.page.getByRole("button", { name: /^Edit / }).first().click();
+      const editor = staff.page.getByRole("dialog", { name: "Edit track" });
+      await expect(editor.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+      await capture(staff.page, theme, size, "admin-edit");
+      await staff.page.keyboard.press("Escape");
+      await expect(editor).toBeHidden();
       expect(staff.errors).toEqual([]);
       await staff.context.close();
     });
