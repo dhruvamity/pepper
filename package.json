@@ -19,7 +19,8 @@
     "repair:missing-covers": "tsx scripts/backfill-missing-covers.ts",
     "repair:duplicate-covers": "tsx scripts/repair-duplicate-bucket-covers.ts",
     "eval:autoplay": "tsx scripts/eval-autoplay.ts",
-    "test:e2e": "node scripts/e2e.mjs"
+    "test:e2e": "node scripts/e2e.mjs",
+    "test:ui": "PEPPER_SHOTS=${PEPPER_SHOTS:-.shots/current} node scripts/e2e.mjs visual"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1162.0",
@@ -37,6 +38,7 @@
     "zustand": "^5.0.16"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.0",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^24.19.2",
