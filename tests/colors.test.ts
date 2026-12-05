@@ -34,16 +34,11 @@ const BACKLOG: Record<string, number> = {
   "src/app/stats/page.tsx": 1,
   "src/app/track/[id]/page.tsx": 1,
   "src/components/admin/track-form.tsx": 1,
-  "src/components/nav/mode-switcher.tsx": 23,
-  "src/components/nav/profile-sheet.tsx": 1,
-  "src/components/nav/sidebar.tsx": 14,
-  "src/components/nav/top-bar.tsx": 3,
   "src/components/player/jam-panel.tsx": 3,
   "src/components/player/lyrics.tsx": 1,
   "src/components/player/mini-player.tsx": 1,
   "src/components/player/now-playing.tsx": 2,
   "src/components/ui/cover.tsx": 2,
-  "src/components/ui/global-sheets.tsx": 1,
   "src/components/ui/media.tsx": 3,
 };
 

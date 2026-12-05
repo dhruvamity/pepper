@@ -37,6 +37,14 @@
   --color-danger: #ff4d6d;
   --color-info: var(--color-accent);
 
+  /* Salt's mix categories: colour as taxonomy, never on buttons */
+  --color-cat-focus: #4f9dff;
+  --color-cat-deep: #7fb4ff;
+  --color-cat-creative: #b76eff;
+  --color-cat-learning: #38e1a6;
+  --color-cat-rain: #56c7f5;
+  --color-cat-momentum: #ff9142;
+
   --font-sans: var(--ow-font-text);
   --font-display: var(--ow-font-display);
   --font-mono: var(--ow-font-mono);
@@ -89,6 +97,12 @@
     to {
       opacity: 0;
     }
+  }
+}
+
+@keyframes toast-countdown {
+  to {
+    transform: scaleX(0);
   }
 }
 
@@ -272,6 +286,42 @@ body {
     outline: none;
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-accent) 70%, transparent);
   }
+  /* A checkbox drawn as a switch: it stays a real checkbox for keyboards and screen readers. */
+  .switch {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--color-sel);
+    box-shadow: inset 0 0 0 1px var(--color-tick);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--color-essential);
+    transition: transform 0.28s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .switch:checked {
+    background: var(--color-accent);
+  }
+  .switch:checked::after {
+    transform: translateX(18px);
+    background: var(--color-on-accent);
+  }
+  .switch:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
   select.field option {
     background: var(--color-elevated);
   }

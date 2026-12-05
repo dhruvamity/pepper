@@ -7,7 +7,10 @@ import { useAuth } from "@/lib/client/auth";
 import { useCatalog } from "@/lib/client/catalog";
 import { useMe } from "@/lib/client/me";
 import { Logo } from "./icons";
+import { Button } from "./kit/button";
+import { Plate } from "./kit/plate";
 import { BottomNav } from "./nav/bottom-nav";
+import { Notifications } from "./nav/notifications";
 import { ProfileSheet } from "./nav/profile-sheet";
 import { ScrollCtx } from "./nav/scroll";
 import { Sidebar } from "./nav/sidebar";
@@ -19,15 +22,16 @@ import { MiniPlayer } from "./player/mini-player";
 import { NowPlaying } from "./player/now-playing";
 import { PlayerBar } from "./player/player-bar";
 import { QueuePanel } from "./player/queue-panel";
-import { AddToPlaylistSheet, CreditsSheet, Toasts, TrackMenuSheet } from "./ui/global-sheets";
+import { AddToPlaylistSheet, CreditsSheet, TrackMenuSheet } from "./ui/global-sheets";
+import { Toaster } from "./ui/toaster";
 
 const PUBLIC = ["/login"];
 const BARE = ["/login", "/onboarding"];
 
 function Splash() {
   return (
-    <div className="flex h-dvh items-center justify-center bg-black">
-      <Logo className="animate-pulse text-3xl text-white" />
+    <div className="flex h-dvh items-center justify-center bg-chrome">
+      <Logo className="animate-pulse text-3xl" />
     </div>
   );
 }
@@ -61,14 +65,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function NotInvited({ message }: { message: string }) {
   const { signOut } = useAuth();
   return (
-    <div className="flex h-dvh flex-col items-center justify-center gap-5 bg-black px-6 text-center">
-      <Logo className="text-3xl text-white" />
-      <h1 className="text-2xl font-bold">You&apos;re not on the guest list yet</h1>
-      <p className="max-w-sm text-subdued">{message}</p>
-      <button type="button" onClick={() => void signOut()} className="rounded-full bg-white px-8 py-3 font-bold text-black hover:scale-105">
-        Use another account
-      </button>
-    </div>
+    <main className="grid h-dvh place-items-center bg-chrome px-4">
+      <Plate hue="var(--color-accent)" glow={0.2} grain float className="flex w-full max-w-md flex-col items-center gap-5 rounded-sheet px-6 py-10 text-center">
+        <Logo className="text-3xl" />
+        <h1 className="text-2xl font-semibold text-balance">You&apos;re not on the guest list yet</h1>
+        <p className="max-w-sm text-subdued">{message}</p>
+        <Button variant="primary" size="lg" onClick={() => void signOut()}>
+          Use another account
+        </Button>
+      </Plate>
+    </main>
   );
 }
 
@@ -96,16 +102,16 @@ function SignedIn({ children, bare, path }: { children: React.ReactNode; bare: b
     return (
       <>
         {children}
-        <Toasts />
+        <Toaster />
       </>
     );
   }
   return (
     <AlexaPlaybackProvider>
-      <div className="flex h-dvh flex-col bg-black">
+      <div className="flex h-dvh flex-col bg-chrome">
         <div className="flex min-h-0 flex-1">
           <Sidebar />
-          <main ref={setMain} id="main" className="scroll-area relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-surface">
+          <main ref={setMain} id="main" className="scroll-area relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-surface md:mr-2 md:mt-2 md:rounded-card md:shadow-rim">
             <ScrollCtx.Provider value={main}>{children}</ScrollCtx.Provider>
             <div className="h-[calc(var(--mini-player-h)+var(--bottom-nav-h)+env(safe-area-inset-bottom)+20px)] md:h-10" aria-hidden="true" />
           </main>
@@ -121,7 +127,8 @@ function SignedIn({ children, bare, path }: { children: React.ReactNode; bare: b
         <AddToPlaylistSheet />
         <CreditsSheet />
         <ProfileSheet />
-        <Toasts />
+        <Notifications />
+        <Toaster />
         <PlayerEngine />
         <ListeningActivityPublisher />
         <JamPanel />

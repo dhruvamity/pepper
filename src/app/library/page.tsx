@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Equalizer, PlusIcon } from "@/components/icons";
+import { ChartIcon, Equalizer, PlusIcon } from "@/components/icons";
 import { Avatar, TopBar } from "@/components/nav/top-bar";
 import { Collage, Cover } from "@/components/ui/cover";
 import { AlbumCard, ArtistCard, LikedArt, PlaylistCard } from "@/components/ui/media";
@@ -122,6 +122,10 @@ export default function LibraryPage() {
           <Avatar size={32} />
         </button>
         <h1 className="text-2xl font-bold">Your Library</h1>
+        <Link href="/stats" className="ow-tap ml-auto flex h-8 items-center gap-1.5 rounded-full bg-well px-3 text-[13px] font-semibold shadow-rim md:hidden">
+          <ChartIcon size={16} />
+          Stats
+        </Link>
         <button
           type="button"
           aria-label="Create playlist"
@@ -129,7 +133,7 @@ export default function LibraryPage() {
             const p = await createPlaylist();
             router.push(`/playlist/${p.id}`);
           }}
-          className="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-subdued hover:bg-white/10 hover:text-white md:hidden"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-subdued hover:bg-white/10 hover:text-white md:hidden"
         >
           <PlusIcon size={22} />
         </button>

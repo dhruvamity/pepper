@@ -5,7 +5,9 @@
  */
 import {
   ArrowRightIcon as PhArrowRight,
+  BellRingingIcon as PhBell,
   BookOpenIcon as PhBookOpen,
+  BrainIcon as PhBrain,
   BooksIcon as PhBooks,
   BroadcastIcon as PhBroadcast,
   CaretDownIcon as PhCaretDown,
@@ -34,6 +36,7 @@ import {
   MusicNoteIcon as PhMusicNote,
   PauseIcon as PhPause,
   PencilSimpleIcon as PhPencil,
+  PlanetIcon as PhPlanet,
   PlayIcon as PhPlay,
   PlusCircleIcon as PhPlusCircle,
   PlusIcon as PhPlus,
@@ -98,7 +101,10 @@ export const VolumeIcon = ({ level, ...p }: P & { level: number }) => {
 };
 
 export const ArrowRightIcon = make(PhArrowRight);
+export const BellIcon = make(PhBell, "fill");
 export const BookOpenIcon = make(PhBookOpen);
+export const BrainIcon = make(PhBrain);
+export const PlanetIcon = make(PhPlanet);
 export const CheckCircleIcon = make(PhCheckCircle, "fill");
 export const CheckIcon = make(PhCheck, "bold");
 export const ChevronDownIcon = make(PhCaretDown, "bold");

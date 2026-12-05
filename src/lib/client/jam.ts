@@ -223,7 +223,7 @@ async function watch(id: string, connection: NonNullable<typeof listening>) {
       if (signal.aborted || roomId !== id) return;
       if (res.status === 404 || res.status === 401 || res.status === 403) {
         resetRoom();
-        toast("You’re no longer in this Jam");
+        toast("You’re no longer in this Jam", "info");
         return;
       }
       if (!res.ok || !res.body) throw new Error("Jam connection interrupted");
@@ -249,7 +249,7 @@ async function watch(id: string, connection: NonNullable<typeof listening>) {
             if (event.jam === undefined) continue;
             if (!event.jam) {
               resetRoom();
-              toast("You’re no longer in this Jam");
+              toast("You’re no longer in this Jam", "info");
               return;
             }
             apply({ jam: event.jam, serverTime: event.serverTime });
@@ -412,7 +412,7 @@ export function sendJamAction(action: JamAction): Promise<JamSnapshot | undefine
       if (roomId !== id || generation !== session) return undefined;
       const inactive = jamInactive(err);
       if (inactive || action.type === "leave") resetRoom();
-      if (action.type === "leave" && !inactive) toast("You left on this device. The Jam will update when your connection expires.");
+      if (action.type === "leave" && !inactive) toast("You left on this device. The Jam will update when your connection expires.", "warning");
       else if (action.type !== "advance" && !inactive) toast((err as Error).message, "error");
       return undefined;
     }

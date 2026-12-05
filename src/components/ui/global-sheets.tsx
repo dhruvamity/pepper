@@ -10,7 +10,7 @@ import { setJamOpen, startListeningJam, useJam } from "@/lib/client/jam";
 import { useLibraryActions, useMe, usePlaylistActions } from "@/lib/client/me";
 import { shareLink, startRadio } from "@/lib/client/player/radio";
 import { usePlayer } from "@/lib/client/player/store";
-import { toast, useToasts } from "@/lib/client/toast";
+import { toast } from "@/lib/client/toast";
 import { useUI } from "@/lib/client/ui";
 import { languageName, normalizeLanguage } from "@/lib/metadata/language";
 import type { AudioFeatures, Lyrics, Track } from "@/lib/types";
@@ -303,23 +303,5 @@ export function CreditsSheet() {
         )}
       </div>
     </Sheet>
-  );
-}
-
-export function Toasts() {
-  const toasts = useToasts((s) => s.toasts);
-  if (!toasts.length) return null;
-  return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+var(--mini-player-h)+env(safe-area-inset-bottom)+16px)] z-[80] flex flex-col items-center gap-2 px-4 md:bottom-[calc(var(--player-bar-h)+24px)]">
-      {toasts.map((t) => (
-        <div
-          key={t.id}
-          role="status"
-          className={`animate-fade-in rounded-lg px-4 py-3 text-sm font-semibold shadow-float ${t.tone === "error" ? "bg-danger text-black" : "bg-[#3d91f4] text-white"}`}
-        >
-          {t.text}
-        </div>
-      ))}
-    </div>
   );
 }
