@@ -72,3 +72,15 @@ describe("sleep timer and playback settings", () => {
     expect(usePlayer.getState().speed).toBe(0.5);
   });
 });
+
+describe("sleep timer", () => {
+  it("remembers how long a finished timer ran, until another choice is made", () => {
+    const { usePlayer } = store;
+    usePlayer.getState().setSleep(25);
+    expect(usePlayer.getState().sleepMinutes).toBe(25);
+    usePlayer.getState().finishSleep();
+    expect(usePlayer.getState()).toMatchObject({ sleepAt: null, sleepMinutes: null, sleepFinished: 25 });
+    usePlayer.getState().setSleep("track");
+    expect(usePlayer.getState()).toMatchObject({ sleepFinished: null, sleepAfterTrack: true });
+  });
+});

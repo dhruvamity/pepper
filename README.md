@@ -61,6 +61,14 @@ npm run import -- "/path/to/collection"             # do it
 
 Check how well autoplay continues from a single song on your library with `npm run eval:autoplay` (hides a quarter of each playlist and counts how many autoplay finds again).
 
+## Focus, tuning and insight
+
+- **Sleep and focus timer:** the dial in **Playback settings** pauses playback after the chosen minutes (it is called a focus timer in Salt). Salt's Home also has **Focus today**: minutes listened today against a daily goal you set, with a one-tap 25-minute session.
+- **Tune this mix:** the sliders button on a mix or song page adjusts energy, tempo and familiarity. The picks update live, and autoplay and song radio follow the setting for that mix or song. Settings are kept per device.
+- **Daily goals:** **Your stats** compares today with your average over the earlier days you listened in the last two weeks. Each listener's profile stores one small total per day, counted from the first play after this release.
+- **Admin insight:** the dashboard shows daily plays stacked by source, and weekly retention for listeners grouped by the week they joined (up to the 1,000 most recently seen).
+- **Announcements:** Home mentions this week's uploads and introduces Salt; a dismissed card stays dismissed on that device.
+
 ## How it works
 
 - **Upload**: the browser reads tags (music-metadata), cleans them (`src/lib/metadata/normalize.ts`: `/`-separated artists, `From "Film"` subtitles, site watermarks, label from TENC/©), resizes the embedded cover and extracts its colour, and analyses the audio (tempo, energy, brightness, rhythm). It then uploads via presigned URLs.

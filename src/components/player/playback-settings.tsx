@@ -3,14 +3,14 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { usePlayer } from "@/lib/client/player/store";
 import { useUI } from "@/lib/client/ui";
-import { formatDuration } from "@/lib/util";
-import { MoonIcon } from "../icons";
+import { useAppMode } from "@/lib/client/mode";
 import { Button } from "../kit/button";
 import { Segmented } from "../kit/segmented";
+import { ShrinkTimer } from "../kit/widgets/shrink-timer";
 import { Sheet } from "../ui/sheet";
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2].map((rate) => ({ value: String(rate), label: `${rate}×` }));
-const SLEEP = [15, 30, 45, 60] as const;
+const SLEEP = [5, 15, 25, 30, 45, 60] as const;
 
 function SwitchRow({ title, body, checked, onChange }: { title: string; body: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
@@ -45,6 +45,10 @@ export function PlaybackSettingsSheet() {
   const normalize = usePlayer((s) => s.normalize);
   const speed = usePlayer((s) => s.speed);
   const sleepAfterTrack = usePlayer((s) => s.sleepAfterTrack);
+  const sleepAt = usePlayer((s) => s.sleepAt);
+  const sleepMinutes = usePlayer((s) => s.sleepMinutes);
+  const sleepFinished = usePlayer((s) => s.sleepFinished);
+  const salt = useAppMode((s) => s.mode === "salt");
   const remaining = useSleepRemaining();
   const st = usePlayer.getState;
   return (
@@ -66,27 +70,21 @@ export function PlaybackSettingsSheet() {
           <div className="text-xs text-subdued">Pitch stays the same</div>
           <Segmented size="sm" fill label="Playback speed" options={SPEEDS} value={String(speed)} onChange={(rate) => st().setSpeed(Number(rate))} className="mt-2" />
         </div>
-        <div className="px-5 py-3">
-          <div className="flex items-center gap-2 text-[15px] font-medium">
-            <MoonIcon size={18} className="text-subdued" /> Sleep timer
-          </div>
-          <div className="meta mt-1 text-xs text-subdued" aria-live="polite">
-            {remaining !== null ? `Pausing in ${formatDuration(remaining * 1000)}` : sleepAfterTrack ? "Pausing when this song ends" : "Off"}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {SLEEP.map((minutes) => (
-              <Button key={minutes} size="sm" onClick={() => st().setSleep(minutes)}>
-                {minutes} min
-              </Button>
-            ))}
-            <Button size="sm" variant={sleepAfterTrack ? "primary" : "neutral"} aria-pressed={sleepAfterTrack} onClick={() => st().setSleep("track")}>
+        <div className="px-3 py-3">
+          <ShrinkTimer
+            title={salt ? "Focus timer" : "Sleep timer"}
+            options={SLEEP}
+            defaultMinutes={salt ? 25 : 30}
+            running={sleepAt !== null && remaining !== null && sleepMinutes !== null ? { remaining, totalMinutes: sleepMinutes, endsAt: sleepAt } : null}
+            finished={sleepFinished}
+            onStart={(minutes) => st().setSleep(minutes)}
+            onCancel={() => st().setSleep(null)}
+          />
+          <div className="mt-2 flex items-center justify-between gap-3 px-2">
+            <span className="text-xs text-subdued" aria-live="polite">{sleepAfterTrack ? "Pausing when this song ends" : "Or stop after the current song"}</span>
+            <Button size="sm" variant={sleepAfterTrack ? "primary" : "neutral"} aria-pressed={sleepAfterTrack} onClick={() => st().setSleep(sleepAfterTrack ? null : "track")}>
               End of song
             </Button>
-            {(remaining !== null || sleepAfterTrack) && (
-              <Button size="sm" variant="ghost" onClick={() => st().setSleep(null)}>
-                Turn off
-              </Button>
-            )}
           </div>
         </div>
       </div>

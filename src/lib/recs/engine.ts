@@ -166,6 +166,9 @@ interface Scored {
   seedForCf?: string;
 }
 
+/** Played or liked before. */
+export const isKnown = (data: Pick<RecData, "taste" | "likes">, id: string) => (data.taste.plays[id] ?? 0) > 0 || id in data.likes;
+
 export function recommend(data: RecData, opts: RecOptions): RecItem[] {
   const idx = buildIndex(data.tracks, data.artists, data.playlists);
   const profile = buildProfile(data, idx, opts.seeds);

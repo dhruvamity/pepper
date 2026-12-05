@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type { JamAction } from "@/lib/server/jam";
 import type { PlaySourceType } from "@/lib/types";
 import { shuffleInPlace } from "@/lib/util";
+import { tuneKey } from "../tune";
 
 export interface PlayContext {
   type: PlaySourceType;
@@ -58,6 +59,9 @@ interface PlayerState {
   /** Sleep timer: pause at this time, or when the current song ends. */
   sleepAt: number | null;
   sleepAfterTrack: boolean;
+  /** Length of the running timer, and of the last one that ran out. */
+  sleepMinutes: number | null;
+  sleepFinished: number | null;
   view: PlayerView;
 
   /** What caused the last track change (used to classify plays as skips/completes). */
@@ -68,6 +72,9 @@ interface PlayerState {
   needsAutoplay: boolean;
   /** The album/playlist an autoplay session grew out of (keeps autoplay on course). */
   autoplayAnchor: string[];
+  /** The tuning key of what autoplay grew out of, and a counter bumped when its sliders move. */
+  autoplayOrigin: string | null;
+  tuneRevision: number;
   /** Autoplay songs fetched ahead of time, for when the song `after` ends. */
   prefetch: { after: string; ids: string[] } | null;
 
@@ -101,6 +108,10 @@ interface PlayerState {
   setNormalize(on: boolean): void;
   setSpeed(rate: number): void;
   setSleep(minutes: number | "track" | null): void;
+  /** The "tune this mix" sliders moved: drop songs picked with the old settings. */
+  retune(): void;
+  /** The running timer reached its time. */
+  finishSleep(): void;
   setView(v: PlayerView): void;
   stop(): void;
 }
@@ -160,12 +171,16 @@ export const usePlayer = create<PlayerState>()(
       speed: 1,
       sleepAt: null,
       sleepAfterTrack: false,
+      sleepMinutes: null,
+      sleepFinished: null,
       view: "none",
       lastAction: "play",
       seekTo: null,
       restartToken: 0,
       needsAutoplay: false,
       autoplayAnchor: [],
+      autoplayOrigin: null,
+      tuneRevision: 0,
       prefetch: null,
 
       playList(ids, start = 0, context, opts) {
@@ -417,6 +432,7 @@ export const usePlayer = create<PlayerState>()(
           restartToken: s.restartToken + 1,
           lastAction: keepAction ? s.lastAction : "ended",
           autoplayAnchor: anchor,
+          autoplayOrigin: s.context?.type === "autoplay" ? s.autoplayOrigin : tuneKey(s.context),
           prefetch: null,
         });
       },
@@ -450,9 +466,16 @@ export const usePlayer = create<PlayerState>()(
         set({ speed: Math.max(0.5, Math.min(2, rate)) });
       },
       setSleep(minutes) {
-        if (minutes === null) set({ sleepAt: null, sleepAfterTrack: false });
-        else if (minutes === "track") set({ sleepAt: null, sleepAfterTrack: true });
-        else set({ sleepAt: Date.now() + minutes * 60_000, sleepAfterTrack: false });
+        const off = { sleepAt: null, sleepAfterTrack: false, sleepMinutes: null, sleepFinished: null };
+        if (minutes === null) set(off);
+        else if (minutes === "track") set({ ...off, sleepAfterTrack: true });
+        else set({ ...off, sleepAt: Date.now() + minutes * 60_000, sleepMinutes: minutes });
+      },
+      retune() {
+        set({ prefetch: null, tuneRevision: get().tuneRevision + 1 });
+      },
+      finishSleep() {
+        set({ sleepAt: null, sleepMinutes: null, sleepFinished: get().sleepMinutes });
       },
       setView(v) {
         set({ view: v });
@@ -487,6 +510,7 @@ export const usePlayer = create<PlayerState>()(
           normalize: s.normalize,
           speed: s.speed,
           autoplayAnchor: s.autoplayAnchor.slice(0, 10),
+          autoplayOrigin: s.autoplayOrigin,
         };
       },
     },

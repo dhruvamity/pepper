@@ -4,9 +4,10 @@
  * Small, dependency-free SVG charts for the admin dashboard.
  * Spec: bars ≤24px with 4px rounded data-ends and a 2px gap, hairline solid gridlines,
  * clean y ticks, tooltip on hover/focus, values never encoded by colour alone.
- * The two series colours pass every check of dataviz's validate_palette.js on each surface they
- * sit on, in both themes (#0e0e0f, #151517, #1a1a1c, #070c1a, #0c152a, #101c38): series-1 is a
- * chili inside the dark lightness band, series-2 a blue. Grid, axis and label inks are tokens.
+ * The series colours, as a pair and as a stack of four, pass every check of dataviz's
+ * validate_palette.js on each surface they sit on, in both themes (#0e0e0f, #151517, #1a1a1c,
+ * #070c1a, #0c152a, #101c38): series-1 is a chili inside the dark lightness band, then a blue, a
+ * green and a violet. Grid, axis and label inks are tokens.
  */
 import { useLayoutEffect, useRef, useState } from "react";
 import { Plate } from "../kit/plate";
@@ -14,6 +15,7 @@ import { Ruler } from "../kit/widget";
 
 export const SERIES_1 = "#e0602f";
 export const SERIES_2 = "#3987e5";
+export const SERIES = [SERIES_1, SERIES_2, "#199e70", "#9a6ee0"] as const;
 const GRID = "var(--color-hair)";
 const AXIS = "var(--color-tick)";
 const MUTED = "var(--color-subdued)";

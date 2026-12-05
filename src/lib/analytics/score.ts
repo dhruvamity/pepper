@@ -61,6 +61,8 @@ export function transitionWeight(sourceType: PlayReport["source"]["type"], outco
 
 export interface PlayUpdate {
   day: string;
+  /** The day at the listener's clock, for their own totals. */
+  localDay: string;
   hour: string;
   isStream: boolean;
   isSkip: boolean;
@@ -95,6 +97,7 @@ export function buildPlayUpdate(event: PlayEvent, track: CatalogTrack | undefine
   const local = new Date(event.at - (event.tz ?? 0) * 60_000);
   return {
     day: d.toISOString().slice(0, 10),
+    localDay: local.toISOString().slice(0, 10),
     hour: String(local.getUTCHours()),
     isStream,
     isSkip: event.outcome === "skip",

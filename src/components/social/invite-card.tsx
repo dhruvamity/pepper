@@ -75,7 +75,7 @@ export function InviteCard({ name, avatar, uid, onConnected }: { name?: string; 
     <ProfileCard
       name={name ?? "You"}
       avatar={avatar}
-      detail="Send your link or let a friend scan the code. Opening it connects you."
+      detail="Opening your link connects a friend."
       id={uid}
       onCopy={(ok) => (ok ? toast("Pepper ID copied") : toast("Could not copy Pepper ID", "error"))}
       actions={

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { GoogleMark } from "@/components/google-mark";
 import { Logo } from "@/components/icons";
 import { Button } from "@/components/kit/button";
+import { Vinyl } from "@/components/kit/widgets/vinyl";
 import { authErrorMessage, useAuth } from "@/lib/client/auth";
 
 const input = "field h-12 px-4 text-base";
@@ -42,8 +43,10 @@ export default function LoginPage() {
     <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-chrome text-essential">
       <div aria-hidden className="ow-glow" style={{ "--glow": "var(--color-accent)", opacity: 0.36 } as React.CSSProperties} />
       <div aria-hidden className="ow-grain" />
-      <main className="relative mx-auto flex w-full max-w-sm flex-1 flex-col justify-end px-6 pb-[max(32px,env(safe-area-inset-bottom))] pt-16 sm:justify-center">
-        <div className="mb-10 flex flex-col items-center text-center">
+      <div className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-end gap-2 px-6 pb-[max(32px,env(safe-area-inset-bottom))] pt-8 sm:justify-center lg:flex-row lg:gap-16">
+        <Vinyl className="w-full max-w-[220px] sm:max-w-[280px] lg:max-w-[480px] lg:flex-1" />
+      <main className="flex w-full max-w-sm flex-col lg:shrink-0">
+        <div className="mb-8 mt-4 flex flex-col items-center text-center">
           <Logo className="text-[40px]" />
           <h1 className="text-balance mt-6 text-[30px] font-semibold leading-tight tracking-tight sm:text-4xl">Your music, everywhere.</h1>
         </div>
@@ -134,6 +137,7 @@ export default function LoginPage() {
         )}
         {info && <p className="mt-4 text-center text-sm text-accent">{info}</p>}
       </main>
+      </div>
     </div>
   );
 }

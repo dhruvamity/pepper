@@ -1,12 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
+import { Fragment } from "react";
 import useSWR from "swr";
 import { Button, buttonClass } from "@/components/kit/button";
 import { Plate } from "@/components/kit/plate";
 import { Avatar, TopBar } from "@/components/nav/top-bar";
 import { Section } from "@/components/ui/cards";
 import { EmptyState } from "@/components/ui/collection";
+import { FocusRing } from "@/components/ui/focus-ring";
+import { HomePromos } from "@/components/ui/home-promos";
 import { AlbumCard, ArtistCard, MixCard, PlaylistCard, TrackCard } from "@/components/ui/media";
 import { OnboardingCard } from "@/components/ui/onboarding-card";
 import { ShortcutTiles } from "@/components/ui/shortcut-tiles";
@@ -19,6 +23,9 @@ import { homeExcludedPlaylist } from "@/lib/home-exclusions";
 import type { HomeSection, MixSummary, Playlist } from "@/lib/types";
 import { homeShortcuts } from "@/lib/home-shortcuts";
 import { glowHue, greeting } from "@/lib/util";
+
+// Salt's ambient visual stays out of Pepper's bundle.
+const SaltOrb = dynamic(() => import("@/components/salt/orb"), { ssr: false });
 
 function filterCachedHomeSections(sections: HomeSection[], playlists: Iterable<Playlist> | undefined, catalog: ReturnType<typeof useCatalog>["catalog"]) {
   const sleepPlaylist = homeExcludedPlaylist(playlists);
@@ -152,6 +159,10 @@ export default function HomePage() {
           newestAlbumIds: [...catalog.albums.values()].sort((a, b) => b.createdAt - a.createdAt).slice(0, 8).map((a) => a.id),
         })
       : [];
+  const shelves = sections.filter((s) => s.kind !== "shortcuts");
+  // Announcements follow the curated playlists (or the first shelves), so music stays above the fold.
+  const curatedAt = shelves.findIndex((s) => s.id === "shared-playlists");
+  const promoAfter = curatedAt >= 0 ? curatedAt : Math.min(1, shelves.length - 1);
   // The greeting plate glows in the colour of whatever was played last.
   const hue = isSalt ? "var(--color-accent)" : glowHue(catalog?.byId.get(recentIds[0])?.cover?.color);
 
@@ -165,23 +176,30 @@ export default function HomePage() {
       </TopBar>
 
       <div className="px-2 sm:px-4">
-        <Plate hue={hue} glow={0.34} grain className="p-4 sm:p-5">
-          {isSalt && <p className="eyebrow mb-1.5 text-accent!">Cosmos · 570+ Soundscapes</p>}
-          <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[34px]">{isSalt ? "Salt Deep Focus Universe" : greeting()}</h1>
-          {isSalt && <p className="mt-1.5 max-w-xl text-[13px] text-subdued sm:text-sm">Daily-shuffled brain.fm soundscapes calibrated for deep focus, creative ideation, and unattended all-day playback.</p>}
-          {loading && !isSalt ? (
-            <div aria-hidden className="mt-4 grid animate-pulse grid-cols-2 gap-2 lg:grid-cols-4">
-              {Array.from({ length: 4 }, (_, i) => (
-                <div key={i} className="h-14 rounded-control bg-well" />
-              ))}
-            </div>
-          ) : (
-            <ShortcutTiles shortcuts={shortcuts} mixes={mixes} className="mt-4" />
-          )}
+        <Plate hue={hue} glow={0.34} grain className={isSalt ? "flex min-h-[132px] items-center p-4 sm:min-h-[168px] sm:p-6" : "p-4 sm:p-5"}>
+          {isSalt && <SaltOrb className="absolute inset-y-0 right-0 aspect-square h-full" />}
+          <h1 className={`text-[28px] font-semibold leading-tight tracking-tight sm:text-[34px] ${isSalt ? "relative max-w-[62%]" : ""}`}>{isSalt ? "Salt Deep Focus Universe" : greeting()}</h1>
+          {!isSalt &&
+            (loading ? (
+              <div aria-hidden className="mt-4 grid animate-pulse grid-cols-2 gap-2 lg:grid-cols-4">
+                {Array.from({ length: 4 }, (_, i) => (
+                  <div key={i} className="h-14 rounded-control bg-well" />
+                ))}
+              </div>
+            ) : (
+              <ShortcutTiles shortcuts={shortcuts} mixes={mixes} className="mt-4" />
+            ))}
         </Plate>
       </div>
 
       <OnboardingCard />
+
+      {isSalt && (
+        <div className="mt-3 space-y-3 px-2 sm:px-4">
+          <HomePromos mix={mixes[0]} />
+          <FocusRing mix={mixes[0]} />
+        </div>
+      )}
 
       {loading && (
         <div aria-hidden className="mt-6 animate-pulse px-4 sm:px-6">
@@ -227,11 +245,12 @@ export default function HomePage() {
         />
       )}
 
-      {sections
-        .filter((s) => s.kind !== "shortcuts")
-        .map((s) => (
-          <SectionView key={s.id} section={s} />
-        ))}
+      {shelves.map((s, i) => (
+        <Fragment key={s.id}>
+          <SectionView section={s} />
+          {i === promoAfter && !isSalt && <HomePromos className="mt-7 px-2 sm:px-4" />}
+        </Fragment>
+      ))}
     </div>
   );
 }

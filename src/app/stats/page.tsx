@@ -6,11 +6,13 @@ import { CheckIcon, NextIcon, PlayIcon } from "@/components/icons";
 import { Meter } from "@/components/kit/meter";
 import { Plate } from "@/components/kit/plate";
 import { ActivityTimeline, type ActivityItem } from "@/components/kit/widgets/activity-timeline";
+import { GoalRings } from "@/components/kit/widgets/goal-rings";
 import { Leaderboard3D, type PodiumEntry } from "@/components/kit/widgets/leaderboard-3d";
 import { PetalChart } from "@/components/kit/widgets/petal-chart";
 import { TopBar } from "@/components/nav/top-bar";
 import { EmptyState } from "@/components/ui/collection";
 import { Cover } from "@/components/ui/cover";
+import type { ListeningDays } from "@/lib/analytics/days";
 import { fetcher } from "@/lib/client/api";
 import { artistImage, useCatalog } from "@/lib/client/catalog";
 import { usePlayer } from "@/lib/client/player/store";
@@ -27,6 +29,7 @@ interface Stats {
   topGenres: { name: string; share: number }[];
   hours: number[];
   persona: string;
+  days: ListeningDays;
   obsession?: string;
   recent: { trackId: string; at: number; outcome: string }[];
 }
@@ -39,7 +42,7 @@ const OUTCOMES = [
 ] as const;
 
 export default function StatsPage() {
-  const { data } = useSWR<Stats>("/api/me/stats", fetcher);
+  const { data } = useSWR<Stats>(`/api/me/stats?tz=${new Date().getTimezoneOffset()}`, fetcher);
   const { catalog } = useCatalog();
   const obsession = data?.obsession ? catalog?.byId.get(data.obsession) : undefined;
 
@@ -111,6 +114,22 @@ export default function StatsPage() {
             </dl>
 
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+              <div className="lg:col-span-2">
+                <GoalRings
+                  title="Today"
+                  note={data.days.average ? `Against your average over ${data.days.activeDays} other day${data.days.activeDays === 1 ? "" : "s"} in the last two weeks` : undefined}
+                  empty={`${data.days.today.minutes} min listened today. Once you have a second day of listening, today is measured against your average.`}
+                  goals={
+                    data.days.average
+                      ? [
+                          { label: "Minutes", value: data.days.today.minutes, target: Math.max(1, data.days.average.minutes), unit: "min" },
+                          { label: "Plays", value: data.days.today.plays, target: Math.max(1, data.days.average.plays) },
+                          { label: "Played to the end", value: data.days.today.completes, target: Math.max(1, data.days.average.completes) },
+                        ]
+                      : []
+                  }
+                />
+              </div>
               <Leaderboard3D title="Top artists" unit="plays" entries={artists} />
               <PetalChart title="Listening clock" caption="When you press play, by hour of day" unit="plays" values={data.hours} labels={HOURS} marks={HOUR_MARKS} />
 

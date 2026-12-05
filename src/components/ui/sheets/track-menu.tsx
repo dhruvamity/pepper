@@ -8,7 +8,7 @@ import { shareLink, startRadio } from "@/lib/client/player/radio";
 import { usePlayer } from "@/lib/client/player/store";
 import { toast } from "@/lib/client/toast";
 import { useUI } from "@/lib/client/ui";
-import { AlbumIcon, ArtistIcon, CheckCircleIcon, EditIcon, HeartIcon, InfoIcon, MusicNoteIcon, PlusCircleIcon, PlusIcon, QueueIcon, RadioIcon, ShareIcon, SpeakerIcon, TrashIcon, UsersIcon } from "../../icons";
+import { AlbumIcon, ArtistIcon, CheckCircleIcon, EditIcon, HeartIcon, InfoIcon, MusicNoteIcon, PlusCircleIcon, PlusIcon, QueueIcon, RadioIcon, ShareIcon, SpeakerIcon, TimerIcon, TrashIcon, UsersIcon } from "../../icons";
 import { useAlexaPlayback } from "../../player/alexa-playback";
 import { Cover } from "../cover";
 import { Sheet, SheetItem } from "../sheet";
@@ -104,6 +104,15 @@ export function TrackMenuSheet() {
           }}
         >
           Go to song radio
+        </SheetItem>
+        <SheetItem
+          icon={<TimerIcon size={20} />}
+          onClick={() => {
+            close();
+            useUI.getState().setPlaybackSettingsOpen(true);
+          }}
+        >
+          Sleep timer &amp; playback
         </SheetItem>
         <SheetItem icon={<AlbumIcon />} onClick={() => go(`/album/${t.album.id}`)}>
           View album

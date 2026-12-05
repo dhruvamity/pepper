@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useState } from "react";
 import useSWR from "swr";
 import { HeartIcon, MoreIcon } from "@/components/icons";
 import { Plate } from "@/components/kit/plate";
@@ -11,6 +12,10 @@ import { CollectionHeader, CollectionTopBar, EmptyState, PageSkeleton } from "@/
 import { Cover } from "@/components/ui/cover";
 import { AudioFeatureBars } from "@/components/ui/audio-features";
 import { AlbumCard } from "@/components/ui/media";
+import { TunePanel } from "@/components/ui/tune-panel";
+import { SlidersIcon } from "@/components/icons";
+import { tuneKey, useTune } from "@/lib/client/tune";
+import { isTuned, tuneParams } from "@/lib/recs/tune";
 import { IconButton, PlayButton } from "@/components/ui/play-button";
 import { TrackRow } from "@/components/ui/track-row";
 import { fetcher } from "@/lib/client/api";
@@ -26,7 +31,10 @@ export function TrackView() {
   const { catalog, isLoading } = useCatalog();
   const t = catalog?.byId.get(id);
   const { data: full } = useLyrics(id);
-  const { data: radio } = useSWR<{ items: { id: string; reason: string }[] }>(t ? `/api/radio?mode=radio&limit=10&seeds=${id}` : null, fetcher, { revalidateOnFocus: false });
+  const [tuning, setTuning] = useState(false);
+  const [tune] = useTune(tuneKey({ type: "radio", id })!);
+  const radioQuery = new URLSearchParams({ mode: "radio", limit: "10", seeds: id, ...tuneParams(tune) });
+  const { data: radio } = useSWR<{ items: { id: string; reason: string }[] }>(t ? `/api/radio?${radioQuery}` : null, fetcher, { revalidateOnFocus: false, keepPreviousData: true });
   const { isLiked, toggleLike } = useLibraryActions();
   const openMenu = useUI((s) => s.openTrackMenu);
   const isCurrent = usePlayer((s) => s.currentId === id);
@@ -81,10 +89,15 @@ export function TrackView() {
         <IconButton large label={isLiked(t.id) ? "Remove from Liked Songs" : "Save to Liked Songs"} dot={false} active={isLiked(t.id)} onClick={() => toggleLike(t.id)}>
           <HeartIcon filled={isLiked(t.id)} size={26} />
         </IconButton>
+        <IconButton large label="Tune this radio" active={tuning || isTuned(tune)} onClick={() => setTuning(!tuning)}>
+          <SlidersIcon size={24} />
+        </IconButton>
         <IconButton large label="More options" onClick={() => openMenu(t.id, ctx)}>
           <MoreIcon size={28} />
         </IconButton>
       </div>
+
+      {tuning && <TunePanel context={radioCtx} seeds={[t.id]} title="Tune this radio" className="mx-2 mb-4 sm:mx-4" />}
 
       <div className="grid grid-cols-1 items-start gap-4 px-2 sm:px-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Plate as="section" hue={glowHue(color)} glow={0.2} className="min-w-0 p-5">

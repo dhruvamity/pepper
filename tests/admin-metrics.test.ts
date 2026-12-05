@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backendRows, periodChange, queueTotals, recentListeners, settingProblems, uploadStages, type HealthReport } from "../src/lib/admin-metrics";
+import { averageRetention, backendRows, groupSources, periodChange, queueTotals, recentListeners, retentionCohorts, settingProblems, uploadStages, weekStart, type HealthReport } from "../src/lib/admin-metrics";
 
 const days = (...plays: number[]) => plays.map((p) => ({ plays: p }));
 
@@ -75,5 +75,43 @@ describe("health", () => {
     const cloud: HealthReport = { ...report, backends: { db: "firestore", auth: "firebase", storage: "s3" }, storage: { "r2 (music)": { ok: true, ms: 40 } } };
     expect(backendRows(cloud).map((row) => row.name)).toEqual(["Sign-in", "Database", "r2 (music)"]);
     expect(settingProblems(cloud)).toEqual([{ name: "APP_SECRET", why: "missing" }]);
+  });
+});
+
+describe("plays by source", () => {
+  it("folds every source into four groups", () => {
+    expect(groupSources({ mix: { plays: 2 }, autoplay: { plays: 3 }, playlist: { plays: 4 }, search: { plays: 1 }, jam: { plays: 5 }, mystery: { plays: 1 } })).toEqual([5, 4, 1, 6]);
+  });
+});
+
+describe("weekly retention", () => {
+  const day = 86_400_000;
+  const now = Date.UTC(2026, 11, 5, 12); // a Saturday
+  const monday = Date.UTC(2026, 10, 30);
+
+  it("starts weeks on Monday", () => {
+    expect(new Date(weekStart(now)).toISOString()).toBe("2026-11-30T00:00:00.000Z");
+    expect(weekStart(monday)).toBe(monday);
+    expect(weekStart(monday - 1)).toBe(monday - 7 * day);
+  });
+
+  it("follows each joining week forward and skips empty ones", () => {
+    const users = [
+      { uid: "a", createdAt: monday - 14 * day },
+      { uid: "b", createdAt: monday - 13 * day },
+      { uid: "c", createdAt: now },
+    ];
+    const daily: { day: string; users: Record<string, number> }[] = [
+      { day: "2026-11-16", users: { a: 1, b: 2 } },
+      { day: "2026-11-25", users: { a: 1 } },
+      { day: "2026-12-04", users: { b: 1, c: 1, a: 1 } },
+    ];
+    const cohorts = retentionCohorts(users, daily, now);
+    expect(cohorts).toEqual([
+      { week: "2026-11-16", size: 2, retention: [1, 0.5, 1] },
+      { week: "2026-11-30", size: 1, retention: [1] },
+    ]);
+    expect(averageRetention(cohorts, 1)).toEqual({ share: 0.5, cohorts: 1 });
+    expect(averageRetention(cohorts, 2)).toBeNull();
   });
 });

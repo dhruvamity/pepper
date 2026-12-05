@@ -212,6 +212,27 @@ for (const theme of THEMES) {
       await capture(page, theme, size, "search-results", true);
       await visit("/library", "library");
       for (const [path, screen, tall] of content.pages) await visit(path, screen, tall);
+      if (theme === "pepper") {
+        const home = await api("/api/home", data.listener);
+        await page.goto(origin + `/mix/${home.sections.find((s: { kind: string }) => s.kind === "mixes").items[0].id}`);
+        await page.getByRole("button", { name: "Tune this mix" }).click();
+        const energy = page.getByRole("slider", { name: "Energy" });
+        await energy.focus();
+        await energy.press("End");
+        await expect(page.getByRole("heading", { name: "Autoplay would pick" })).toBeVisible();
+        await page.waitForTimeout(600);
+        await capture(page, theme, size, "mix-tuned", true);
+        await page.getByRole("button", { name: "Reset" }).click();
+        // A single seed leaves songs to pick from, so the preview has something to show.
+        await page.goto(origin + `/track/${data.ids[0]}`);
+        await page.getByRole("button", { name: "Tune this radio" }).click();
+        const slider = page.getByRole("slider", { name: "Familiarity" });
+        await slider.focus();
+        await slider.press("End");
+        await expect(page.getByRole("heading", { name: "Autoplay would pick" }).locator("xpath=../..").getByRole("listitem").first()).toBeVisible();
+        await capture(page, theme, size, "radio-tuned", true);
+        await page.getByRole("button", { name: "Reset" }).click();
+      }
       await visit("/liked", "liked");
       await visit("/stats", "stats", true);
       await visit("/friends", "friends", true);
@@ -221,6 +242,10 @@ for (const theme of THEMES) {
       await page.getByRole("button", { name: /^Playback settings/ }).first().click();
       await expect(page.getByRole("dialog", { name: "Playback settings" })).toBeVisible();
       await capture(page, theme, size, "playback-settings");
+      await page.getByRole("dialog", { name: "Playback settings" }).getByRole("button", { name: "Start", exact: true }).click();
+      await page.getByRole("dialog", { name: "Playback settings" }).getByRole("timer").scrollIntoViewIfNeeded();
+      await capture(page, theme, size, "sleep-running");
+      await page.getByRole("button", { name: "Cancel timer" }).click();
       await page.keyboard.press("Escape");
       if (theme === "pepper") {
         await page.goto(origin + `/playlist/${data.own.id}`);

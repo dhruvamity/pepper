@@ -577,6 +577,7 @@ export class FirestoreRepo implements Repo {
       artists: Object.fromEntries(Object.entries(u.artists).map(([k, v]) => [k, inc(v)])),
       genres: Object.fromEntries(Object.entries(u.genres).map(([k, v]) => [k, inc(v)])),
       totalMs: inc(u.ms),
+      days: { [u.localDay]: { ms: inc(u.ms), plays: inc(u.isStream ? 1 : 0), completes: inc(u.isComplete ? 1 : 0) } },
       updatedAt: event.at,
     };
     if (u.weight !== 0) taste.tracks = { [event.trackId]: inc(u.weight * u.tasteBoost) };

@@ -324,6 +324,8 @@ export interface UserTaste {
   plays: Record<string, number>; // trackId -> stream count
   skips: Record<string, number>; // trackId -> skip count
   hours: Record<string, number>; // "0".."23" -> plays
+  /** Listening per calendar day at the listener's clock (YYYY-MM-DD). */
+  days?: Record<string, { ms?: number; plays?: number; completes?: number }>;
   totalMs: number;
   totalPlays: number;
   updatedAt: number;

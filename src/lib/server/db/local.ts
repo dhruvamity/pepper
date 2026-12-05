@@ -460,6 +460,10 @@ export class LocalRepo implements Repo {
     }
     if (u.isSkip) inc(taste.skips, event.trackId, 1);
     taste.totalMs += u.ms;
+    const own = ((taste.days ??= {})[u.localDay] ??= {});
+    own.ms = (own.ms ?? 0) + u.ms;
+    own.plays = (own.plays ?? 0) + (u.isStream ? 1 : 0);
+    own.completes = (own.completes ?? 0) + (u.isComplete ? 1 : 0);
     taste.updatedAt = event.at;
 
     const st = (s.stats[event.trackId] ??= emptyStats());

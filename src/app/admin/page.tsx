@@ -4,19 +4,21 @@ import Link from "next/link";
 import { useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { BackendHealth } from "@/components/admin/backend-health";
-import { ColumnChart, RankList, SERIES_1, SERIES_2, StatTile } from "@/components/admin/charts";
+import { ColumnChart, RankList, SERIES_1, SERIES_2, StatTile, SERIES } from "@/components/admin/charts";
 import { PersonAvatar } from "@/components/kit/avatar";
 import { Button, buttonClass } from "@/components/kit/button";
 import { cx } from "@/components/kit/cx";
 import { Plate } from "@/components/kit/plate";
 import { Segmented } from "@/components/kit/segmented";
+import { CohortRetention } from "@/components/kit/widgets/cohort-retention";
 import { ConversionFunnel } from "@/components/kit/widgets/conversion-funnel";
+import { SourceBars } from "@/components/kit/widgets/source-bars";
 import { LiveVisitors } from "@/components/kit/widgets/live-visitors";
 import { LogStream, type LogLevel } from "@/components/kit/widgets/log-stream";
 import { PlaysPulse } from "@/components/kit/widgets/revenue-pulse";
 import { UsageMeters } from "@/components/kit/widgets/usage-meters";
 import { Cover } from "@/components/ui/cover";
-import { periodChange, recentListeners } from "@/lib/admin-metrics";
+import { periodChange, recentListeners, PLAY_GROUPS, type Cohort } from "@/lib/admin-metrics";
 import { api, fetcher } from "@/lib/client/api";
 import { artistImage, useCatalog } from "@/lib/client/catalog";
 import { toast } from "@/lib/client/toast";
@@ -46,7 +48,7 @@ interface Analytics {
     mau: number;
     libraryHours: number;
   };
-  series: { day: string; plays: number; minutes: number; users: number }[];
+  series: { day: string; plays: number; minutes: number; users: number; groups: number[] }[];
   hours: number[];
   topTracks: { id: string; plays: number }[];
   topArtists: { id: string; plays: number }[];
@@ -99,6 +101,8 @@ export default function AdminDashboard() {
   const { data, isLoading, error } = useSWR(`/api/admin/analytics?days=${days}`, readAnalytics, { keepPreviousData: true, refreshInterval: 60_000 });
   // The report stops at 90 days, so only the shorter ranges have an earlier period to compare with.
   const { data: longer } = useSWR<Analytics>(days * 2 <= 90 ? `/api/admin/analytics?days=${days * 2}` : null, fetcher);
+  // Eight weeks of daily totals: fetched once per visit, not on the dashboard's refresh.
+  const { data: retention } = useSWR<{ weeks: number; cohorts: Cohort[]; partial: boolean }>("/api/admin/retention", fetcher, { revalidateOnFocus: false });
   const { catalog } = useCatalog();
   const [showTable, setShowTable] = useState(false);
   const [reconciling, setReconciling] = useState(false);
@@ -259,6 +263,25 @@ export default function AdminDashboard() {
           />
         )}
       </Card>
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <div className="min-w-0">
+          <SourceBars
+            title="Plays by source"
+            series={PLAY_GROUPS.map((g, i) => ({ label: g.label, colour: SERIES[i] }))}
+            days={data.series.map((s) => ({ label: shortDay(s.day), values: s.groups }))}
+          />
+        </div>
+        <div className="min-w-0">
+          <CohortRetention
+            title="Weekly retention"
+            note={retention?.partial ? "The 1,000 most recently seen listeners, by the week they joined" : "Listeners grouped by the week they joined"}
+            cohorts={retention?.cohorts ?? []}
+            weeks={retention?.weeks ?? 8}
+            loading={!retention}
+          />
+        </div>
+      </div>
 
       {/* grid-cols-1 = minmax(0, 1fr): without it, phones get an auto-sized column that wide content can stretch past the screen. */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

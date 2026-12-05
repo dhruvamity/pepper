@@ -16,6 +16,8 @@ import {
   CaretLeftIcon as PhCaretLeft,
   CaretRightIcon as PhCaretRight,
   ChartBarIcon as PhChartBar,
+  ChartBarHorizontalIcon as PhStack,
+  CalendarBlankIcon as PhCalendar,
   CheckCircleIcon as PhCheckCircle,
   CheckIcon as PhCheck,
   ClockCounterClockwiseIcon as PhHistory,
@@ -42,6 +44,7 @@ import {
   LockSimpleIcon as PhLock,
   MagnifyingGlassIcon as PhSearch,
   MicrophoneStageIcon as PhMicrophone,
+  MinusIcon as PhMinus,
   MoonIcon as PhMoon,
   MusicNoteIcon as PhMusicNote,
   PauseIcon as PhPause,
@@ -60,12 +63,16 @@ import {
   SignOutIcon as PhSignOut,
   SkipBackIcon as PhSkipBack,
   SkipForwardIcon as PhSkipForward,
+  SlidersHorizontalIcon as PhSliders,
   SparkleIcon as PhSparkle,
   SpeakerHifiIcon as PhSpeakerHifi,
   SpeakerHighIcon as PhSpeakerHigh,
   SpeakerLowIcon as PhSpeakerLow,
   SpeakerXIcon as PhSpeakerX,
   SquaresFourIcon as PhSquares,
+  StopIcon as PhStop,
+  TargetIcon as PhTarget,
+  TimerIcon as PhTimer,
   TrashIcon as PhTrash,
   TrendDownIcon as PhTrendDown,
   TrendUpIcon as PhTrendUp,
@@ -150,6 +157,7 @@ export const ListPlusIcon = make(PhListPlus);
 export const LockIcon = make(PhLock);
 export const LogoutIcon = make(PhSignOut);
 export const LyricsIcon = make(PhMicrophone);
+export const MinusIcon = make(PhMinus, "bold");
 export const MoonIcon = make(PhMoon, "fill");
 export const MoreIcon = make(PhDots, "bold");
 export const MusicNoteIcon = make(PhMusicNote);
@@ -162,6 +170,12 @@ export const RadioIcon = make(PhBroadcast);
 export const ShareIcon = make(PhShare);
 export const SparkleIcon = make(PhSparkle);
 export const SpeakerIcon = make(PhSpeakerHifi);
+export const SlidersIcon = make(PhSliders, "bold");
+export const CalendarIcon = make(PhCalendar, "fill");
+export const StackIcon = make(PhStack, "fill");
+export const StopIcon = make(PhStop, "fill");
+export const TargetIcon = make(PhTarget, "fill");
+export const TimerIcon = make(PhTimer, "fill");
 export const TrashIcon = make(PhTrash);
 export const UploadIcon = make(PhUpload);
 export const ArtistIcon = make(PhUser);
