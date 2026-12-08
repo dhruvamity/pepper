@@ -1,3 +1,4 @@
+import { sharesActivityWith } from "@/lib/activity";
 import { requireUser } from "@/lib/server/auth";
 import { repo } from "@/lib/server/db";
 import { route } from "@/lib/server/http";
@@ -16,7 +17,7 @@ export const GET = route(async (req) => {
   const rows = (await db.listConnections(user.uid)).filter((c) => c.status === "accepted");
   const uids = rows.map((c) => (c.requesterUid === user.uid ? c.otherUid : c.requesterUid));
   const profiles = await Promise.all(uids.map((uid) => db.getUser(uid)));
-  const allowed = new Set(uids.filter((uid, i) => profiles[i]?.activitySharing && profiles[i]?.activityVisibleTo?.includes(user.uid)));
+  const allowed = new Set(uids.filter((uid, i) => profiles[i] && sharesActivityWith(profiles[i], user.uid)));
   const visible = (list: ListeningActivity[]) => list.filter((a) => allowed.has(a.uid) && a.expiresAt > Date.now());
 
   const encoder = new TextEncoder();

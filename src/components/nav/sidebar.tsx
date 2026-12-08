@@ -1,17 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { Users } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
+import { useCatalog } from "@/lib/client/catalog";
 import { useMe, usePlaylistActions } from "@/lib/client/me";
+import { useAppMode } from "@/lib/client/mode";
 import { usePlayer } from "@/lib/client/player/store";
-import { ChartIcon, Equalizer, HomeIcon, LibraryIcon, Logo, PlusIcon, SearchIcon, UploadIcon } from "../icons";
+import { ChartIcon, ChevronDownIcon, Equalizer, HomeIcon, LibraryIcon, PlusIcon, SearchIcon, UploadIcon, UsersIcon } from "../icons";
+import { cx } from "../kit/cx";
+import { Label } from "../kit/label";
+import { Collage } from "../ui/cover";
+import { LikedTile } from "../ui/liked-tile";
+import { ModeSwitcher } from "./mode-switcher";
+import { SALT_MIXES } from "./salt-mixes";
 
-function NavLink({ href, icon, label, active }: { href: string; icon: React.ReactNode; label: string; active: boolean }) {
+const row = (active: boolean) =>
+  cx("ow-tap flex h-10 w-full items-center gap-3 rounded-control px-2 text-sm font-semibold transition-colors", active ? "bg-sel text-essential" : "text-subdued hover:text-essential");
+
+function NavLink({ href, icon, label, active, trailing }: { href: string; icon: React.ReactNode; label: string; active: boolean; trailing?: React.ReactNode }) {
   return (
-    <Link href={href} className={`flex h-10 items-center gap-4 rounded px-2 text-sm font-bold transition-colors ${active ? "text-white" : "text-subdued hover:text-white"}`}>
-      {icon}
-      {label}
+    <Link href={href} aria-current={active ? "page" : undefined} className={row(active)}>
+      <span className="grid w-8 shrink-0 place-items-center">{icon}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {trailing}
     </Link>
   );
 }
@@ -21,69 +32,78 @@ export function Sidebar() {
   const path = usePathname();
   const router = useRouter();
   const { data: me } = useMe();
+  const { catalog } = useCatalog();
+  const salt = useAppMode((s) => s.mode === "salt");
   const ctx = usePlayer((s) => s.context);
   const playing = usePlayer((s) => s.playing);
-  const isAdmin = me?.user.isAdmin;
   return (
-    <aside className="hidden w-[248px] shrink-0 flex-col bg-black pt-6 md:flex lg:w-[280px]">
-      <Link href="/" className="mb-5 px-6 text-2xl text-white">
-        <Logo />
-      </Link>
-      <nav className="px-4" aria-label="Main">
-        <NavLink href="/" label="Home" active={path === "/"} icon={<HomeIcon filled={path === "/"} />} />
-        <NavLink href="/search" label="Search" active={path.startsWith("/search")} icon={<SearchIcon bold={path.startsWith("/search")} />} />
-        <NavLink href="/library" label="Your Library" active={path.startsWith("/library")} icon={<LibraryIcon filled={path.startsWith("/library")} />} />
-        <NavLink href="/friends" label="Friends & Jams" active={path.startsWith("/friends")} icon={<Users size={20} />} />
+    <aside className="hidden w-[248px] shrink-0 flex-col pb-[var(--player-bar-h)] pt-6 md:flex lg:w-[272px]">
+      <ModeSwitcher />
+      <nav className="flex flex-col gap-0.5 px-4" aria-label="Main">
+        <NavLink href="/" label="Home" active={path === "/"} icon={<HomeIcon size={22} filled={path === "/"} />} />
+        <NavLink href="/search" label="Search" active={path.startsWith("/search")} icon={<SearchIcon size={22} bold={path.startsWith("/search")} />} />
+        <NavLink href="/library" label="Your Library" active={path.startsWith("/library")} icon={<LibraryIcon size={22} filled={path.startsWith("/library")} />} />
+        <NavLink href="/friends" label="Friends & Jams" active={path.startsWith("/friends")} icon={<UsersIcon size={22} filled={path.startsWith("/friends")} />} />
       </nav>
-      <div className="mt-6 px-4">
-        <button
-          type="button"
-          onClick={async () => {
-            const p = await createPlaylist();
-            router.push(`/playlist/${p.id}`);
-          }}
-          className="group flex h-10 w-full items-center gap-4 rounded px-2 text-sm font-bold text-subdued transition-colors hover:text-white"
-        >
-          <span className="flex h-6 w-6 items-center justify-center rounded-[2px] bg-subdued text-black transition-colors group-hover:bg-white">
-            <PlusIcon size={12} />
-          </span>
-          Create Playlist
-        </button>
-        <Link href="/liked" className={`group flex h-10 items-center gap-4 rounded px-2 text-sm font-bold transition-colors ${path === "/liked" ? "text-white" : "text-subdued hover:text-white"}`}>
-          <span className="flex h-6 w-6 items-center justify-center rounded-[2px] bg-gradient-to-br from-[#450af5] to-[#c4efd9] opacity-80 group-hover:opacity-100">
-            <svg viewBox="0 0 24 24" className="h-3 w-3 fill-white" aria-hidden="true">
-              <path d="M15.724 4.22A4.313 4.313 0 0 0 12.192.814a4.269 4.269 0 0 0-3.622 1.13.837.837 0 0 1-1.14 0 4.272 4.272 0 0 0-6.21 5.855l5.916 7.05a1.128 1.128 0 0 0 1.727 0l5.916-7.05a4.228 4.228 0 0 0 .945-3.58z" transform="translate(4 4)" />
-            </svg>
-          </span>
-          Liked Songs
-        </Link>
-        <Link href="/stats" className={`flex h-10 items-center gap-4 rounded px-2 text-sm font-bold transition-colors ${path === "/stats" ? "text-white" : "text-subdued hover:text-white"}`}>
-          <span className="flex h-6 w-6 items-center justify-center rounded-[2px] bg-[#056952]">
-            <ChartIcon size={14} className="text-[#1ed760]" />
-          </span>
-          Your stats
-        </Link>
+
+      <div className="mx-6 mt-4 border-t border-line" />
+      <div className="scroll-area mt-3 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-4 pb-3">
+        {salt ? (
+          <>
+            <Label className="px-2 pb-1">Focus soundscapes</Label>
+            {SALT_MIXES.map(({ id, label, icon: Icon, tone }) => (
+              <NavLink key={id} href={`/mix/${id}`} label={label} active={path === `/mix/${id}`} icon={<Icon size={18} className={tone} />} />
+            ))}
+          </>
+        ) : (
+          <>
+            <NavLink
+              href="/liked"
+              label="Liked Songs"
+              active={path === "/liked"}
+              icon={<LikedTile className="h-8 w-8 rounded-cover" />}
+              trailing={ctx?.type === "liked" ? <Equalizer playing={playing} /> : undefined}
+            />
+            <NavLink href="/stats" label="Your stats" active={path === "/stats"} icon={<ChartIcon size={20} filled={path === "/stats"} />} />
+            <button
+              type="button"
+              onClick={async () => {
+                const p = await createPlaylist();
+                router.push(`/playlist/${p.id}`);
+              }}
+              className={row(false)}
+            >
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-cover bg-well shadow-[inset_0_0_0_1px_var(--color-hair)]">
+                <PlusIcon size={14} />
+              </span>
+              Create Playlist
+            </button>
+            {me?.playlists.map((p) => (
+              <NavLink
+                key={p.id}
+                href={`/playlist/${p.id}`}
+                label={p.name}
+                active={path === `/playlist/${p.id}`}
+                icon={<Collage images={p.trackIds.map((id) => catalog?.byId.get(id)?.cover).filter(Boolean).slice(0, 4)} className="h-8 w-8" rounded="rounded-cover" />}
+                trailing={ctx?.type === "playlist" && ctx.id === p.id ? <Equalizer playing={playing} /> : undefined}
+              />
+            ))}
+          </>
+        )}
       </div>
-      <div className="mx-6 mt-3 border-t border-[#282828]" />
-      <div className="scroll-area mt-2 flex-1 overflow-y-auto px-4 pb-4">
-        {me?.playlists.map((p) => (
-          <Link
-            key={p.id}
-            href={`/playlist/${p.id}`}
-            className={`flex h-8 items-center justify-between gap-2 rounded px-2 text-sm transition-colors ${path === `/playlist/${p.id}` ? "text-white" : "text-subdued hover:text-white"}`}
-          >
-            <span className="truncate">{p.name}</span>
-            {ctx?.type === "playlist" && ctx.id === p.id && <Equalizer playing={playing} />}
-          </Link>
-        ))}
-      </div>
-      {isAdmin && (
-        <div className="border-t border-[#282828] px-4 py-3">
-          <div className="px-2 pb-1 text-[11px] font-bold uppercase tracking-widest text-muted">Admin</div>
-          <NavLink href="/admin" label="Dashboard" active={path === "/admin"} icon={<ChartIcon size={20} />} />
-          <NavLink href="/admin/upload" label="Upload music" active={path === "/admin/upload"} icon={<UploadIcon size={20} />} />
-          <NavLink href="/admin/library" label="Manage library" active={path === "/admin/library"} icon={<LibraryIcon size={20} />} />
-        </div>
+
+      {me?.user.isAdmin && (
+        <details key={path.startsWith("/admin") ? "admin" : "other"} open={path.startsWith("/admin") || undefined} className="group border-t border-line px-4 py-2">
+          <summary className="ow-tap flex h-9 cursor-pointer list-none items-center gap-2 rounded-control px-2 [&::-webkit-details-marker]:hidden">
+            <span className="eyebrow flex-1">Admin</span>
+            <ChevronDownIcon size={12} className="text-subdued transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="flex flex-col gap-0.5 pt-1">
+            <NavLink href="/admin" label="Dashboard" active={path === "/admin"} icon={<ChartIcon size={20} />} />
+            <NavLink href="/admin/upload" label="Upload music" active={path === "/admin/upload"} icon={<UploadIcon size={20} />} />
+            <NavLink href="/admin/library" label="Manage library" active={path === "/admin/library"} icon={<LibraryIcon size={20} />} />
+          </div>
+        </details>
       )}
     </aside>
   );

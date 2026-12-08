@@ -15,6 +15,9 @@ import { toast } from "@/lib/client/toast";
 import { useUI } from "@/lib/client/ui";
 import type { CatalogTrack, PlayEndReason, PlayReport } from "@/lib/types";
 import { mediaUrl } from "@/lib/util";
+import { tuneParams } from "@/lib/recs/tune";
+import { savedTune, tuneKey } from "@/lib/client/tune";
+import { rememberCover } from "@/lib/client/last-cover";
 
 interface ActivePlay {
   trackId: string;
@@ -168,7 +171,8 @@ export function PlayerEngine() {
     const anchor = s.context?.type === "autoplay" && s.autoplayAnchor.length ? s.autoplayAnchor : s.order.slice(Math.max(0, s.pos - 9), s.pos + 1);
     // Played songs and the current one are out; upcoming autoplay songs stay in, so a re-plan can re-rank them.
     const exclude = [...new Set([...sess.played, ...s.order.slice(Math.max(0, s.pos - 299), s.pos + 1), ...s.upNext.map((q) => q.id)])].slice(-400);
-    const q = new URLSearchParams({ mode: "autoplay", limit: "25", seeds: recent.join(","), skipped: skipped.join(","), anchor: anchor.join(","), exclude: exclude.join(",") });
+    const tune = savedTune(s.context?.type === "autoplay" ? s.autoplayOrigin : tuneKey(s.context));
+    const q = new URLSearchParams({ mode: "autoplay", limit: "25", seeds: recent.join(","), skipped: skipped.join(","), anchor: anchor.join(","), exclude: exclude.join(","), ...tuneParams(tune) });
     return api<{ items: { id: string }[] }>(`/api/radio?${q}`).then((r) => r.items.map((i) => i.id));
   };
 
@@ -465,7 +469,7 @@ export function PlayerEngine() {
         maybePreloadNext(t * 1000, d);
         const s = usePlayer.getState();
         if (s.sleepAt !== null && Date.now() >= s.sleepAt && !inJam()) {
-          s.setSleep(null);
+          s.finishSleep();
           s.setPlaying(false);
           toast("Sleep timer: paused");
         } else if (d && !audio.paused) maybeStartFade(t * 1000, d);
@@ -750,6 +754,38 @@ export function PlayerEngine() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [volume, muted, normalize, speed, currentId, catalogReady]);
+
+  // The login screen takes its tint from the last cover played here.
+  const playingId = usePlayer((s) => s.currentId);
+  const coverColor = playingId ? catalog?.byId.get(playingId)?.cover?.color : undefined;
+  useEffect(() => rememberCover(coverColor), [coverColor]);
+
+  // ---------------------------------------------------------------- tuning
+  // Moving the sliders re-plans what autoplay has lined up.
+  const tuneRevision = usePlayer((s) => s.tuneRevision);
+  useEffect(() => {
+    if (!tuneRevision) return;
+    prefetchedFor.current = null;
+    if (usePlayer.getState().context?.type === "autoplay") replanSoon();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tuneRevision]);
+
+  // ---------------------------------------------------------------- sleep timer
+  // Playback progress ends the timer on time; this covers one that runs out while paused.
+  const sleepAt = usePlayer((s) => s.sleepAt);
+  useEffect(() => {
+    if (sleepAt === null) return;
+    const timer = setTimeout(() => {
+      const s = usePlayer.getState();
+      if (s.sleepAt === null || inJam()) return;
+      s.finishSleep();
+      if (s.playing) {
+        s.setPlaying(false);
+        toast("Sleep timer: paused");
+      }
+    }, Math.max(0, sleepAt - Date.now()) + 750);
+    return () => clearTimeout(timer);
+  }, [sleepAt]);
 
   // ---------------------------------------------------------------- autoplay radio
   useEffect(() => {

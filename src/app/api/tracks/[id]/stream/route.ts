@@ -1,3 +1,4 @@
+import { isBrainFmTrack } from "@/lib/salt/brainfm";
 import { requireUser } from "@/lib/server/auth";
 import { repo } from "@/lib/server/db";
 import { HttpError, json, route } from "@/lib/server/http";
@@ -14,6 +15,9 @@ const WINDOW = 3600;
 export const GET = route<{ params: Promise<{ id: string }> }>(async (req, ctx) => {
   await requireUser(req);
   const { id } = await ctx.params;
+  if (isBrainFmTrack(id)) {
+    return json({ url: `/api/salt/stream/${id}`, mime: "audio/mpeg", expiresAt: Date.now() + 86400000 });
+  }
   const db = await repo();
   const track = await db.getTrack(id);
   if (!track) throw new HttpError(404, "Track not found");

@@ -1,3 +1,4 @@
+import { groupSources } from "@/lib/admin-metrics";
 import { requireAdmin } from "@/lib/server/auth";
 import { describeBackends } from "@/lib/server/env";
 import { repo } from "@/lib/server/db";
@@ -107,7 +108,7 @@ export const GET = route(async (req) => {
       mau: unionUsers(30),
       libraryHours: catalog.tracks.reduce((a, t) => a + t.durationMs, 0) / 3_600_000,
     },
-    series: daily.map((d) => ({ day: d.day, plays: d.plays, minutes: Math.round(d.ms / 60000), users: Object.keys(d.users).length })),
+    series: daily.map((d) => ({ day: d.day, plays: d.plays, minutes: Math.round(d.ms / 60000), users: Object.keys(d.users).length, groups: groupSources(d.sources) })),
     hours,
     topTracks,
     topArtists,

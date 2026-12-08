@@ -38,6 +38,7 @@ export interface Jam {
 }
 
 export interface JamDocument extends Jam {
+  members: (JamMember & { presence?: Record<string, number> })[];
   history: JamTrack[];
   removed: string[];
   closed: boolean;

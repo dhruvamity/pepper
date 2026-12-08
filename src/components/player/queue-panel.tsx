@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { GripVertical, ListPlus, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { usePlaylistActions } from "@/lib/client/me";
 import { toast } from "@/lib/client/toast";
@@ -9,7 +8,8 @@ import { useCatalog } from "@/lib/client/catalog";
 import { setJamOpen, useJam } from "@/lib/client/jam";
 import { queueTrackIds, upcomingFromContext, usePlayer, type UpcomingItem } from "@/lib/client/player/store";
 import type { CatalogTrack } from "@/lib/types";
-import { CloseIcon, Equalizer, NextIcon } from "../icons";
+import { CloseIcon, Equalizer, GripIcon, ListPlusIcon, NextIcon, UsersIcon } from "../icons";
+import { Plate } from "../kit/plate";
 import { Cover } from "../ui/cover";
 
 interface Entry {
@@ -25,17 +25,17 @@ function Track({ track, playing, addedBy }: { track: CatalogTrack; playing?: boo
     <>
       <Cover image={track.cover} className="h-11 w-11 shrink-0" />
       <span className="min-w-0">
-        <span className={`flex items-center gap-2 text-[15px] ${playing === undefined ? "text-white" : "text-accent"}`}>
+        <span className={`flex items-center gap-2 text-sm font-medium ${playing === undefined ? "text-essential" : "text-accent"}`}>
           {playing !== undefined && <Equalizer playing={playing} />}
           <span className="truncate">{track.title}</span>
         </span>
-        <span className="block truncate text-[13px] text-subdued">{track.artists.map((a) => a.name).join(", ")}{addedBy && ` · Added by ${addedBy}`}</span>
+        <span className="block truncate text-xs text-subdued">{track.artists.map((a) => a.name).join(", ")}{addedBy && ` · Added by ${addedBy}`}</span>
       </span>
     </>
   );
 }
 
-const actionClass = "flex h-10 w-9 shrink-0 items-center justify-center rounded text-subdued hover:bg-white/10 hover:text-white";
+const actionClass = "flex h-10 w-9 shrink-0 items-center justify-center rounded-control text-subdued hover:text-essential";
 
 export function QueuePanel() {
   const view = usePlayer((s) => s.view);
@@ -127,8 +127,8 @@ export function QueuePanel() {
 
   function rows(items: Entry[]) {
     return items.map((item) => (
-      <div key={item.key} data-queue-entry={item.key} className={`flex items-center gap-1 rounded-md px-2 py-1.5 hover:bg-white/5 ${target === item.key ? "bg-accent/15 ring-1 ring-inset ring-accent" : ""}`}>
-        <button type="button" onClick={item.play} disabled={!canControl} title="Play this song" className="flex min-w-0 flex-1 items-center gap-3 text-left">
+      <div key={item.key} data-queue-entry={item.key} className={`flex items-center gap-1 rounded-control px-1 ${target === item.key ? "bg-accent/15 ring-1 ring-inset ring-accent" : ""}`}>
+        <button type="button" onClick={item.play} disabled={!canControl} title="Play this song" className="flex min-w-0 flex-1 items-center gap-3 rounded-control px-1 py-1.5 text-left">
           <Track track={item.track} addedBy={item.addedBy} />
         </button>
         {canControl && <button type="button" onClick={() => st().skipUpcoming(item.item)} title="Skip this queued song" aria-label={`Skip ${item.track.title} in queue`} className={actionClass}>
@@ -163,7 +163,7 @@ export function QueuePanel() {
             }
           }}
         >
-          <GripVertical size={18} />
+          <GripIcon size={18} />
         </button>}
       </div>
     ));
@@ -172,14 +172,21 @@ export function QueuePanel() {
   return (
     <div className="fixed inset-0 z-[65] flex justify-end md:bottom-[var(--player-bar-h)] md:top-2" role="dialog" aria-label="Queue">
       <button type="button" aria-label="Close queue" className="absolute inset-0 hidden bg-transparent md:block" onClick={() => st().setView("none")} />
-      <div className="relative flex h-full w-full animate-slide-up flex-col bg-surface md:mr-2 md:w-[380px] md:animate-fade-in md:rounded-lg md:shadow-float">
+      <Plate float hue="var(--color-accent)" glow={0.08} className="flex h-full w-full animate-slide-up flex-col rounded-none md:mr-2 md:w-[380px] md:animate-fade-in md:rounded-card">
         <div className="flex items-center justify-between px-4 pb-2 pt-[max(16px,env(safe-area-inset-top))] md:pt-4">
-          <h2 className="flex flex-1 items-center gap-3 text-lg font-bold">{jam ? "Jam queue" : "Queue"}
-            {jam && <button type="button" aria-label="Jam details" className={actionClass} onClick={() => setJamOpen(true)}><Users size={18} /></button>}
-          </h2>
-          {current && <button type="button" title="Save queue as playlist" aria-label="Save queue as playlist" className={actionClass} onClick={() => void saveQueue()}>
-            <ListPlus size={18} />
-          </button>}
+          <div className="flex flex-1 items-center gap-2">
+            <h2 className="text-xl font-semibold">{jam ? "Jam queue" : "Queue"}</h2>
+            {jam && (
+              <button type="button" aria-label="Jam details" className={actionClass} onClick={() => setJamOpen(true)}>
+                <UsersIcon size={18} />
+              </button>
+            )}
+          </div>
+          {current && (
+            <button type="button" title="Save queue as playlist" aria-label="Save queue as playlist" className={actionClass} onClick={() => void saveQueue()}>
+              <ListPlusIcon size={18} />
+            </button>
+          )}
           <button type="button" onClick={() => st().setView("none")} aria-label="Close" className={actionClass}>
             <CloseIcon size={18} />
           </button>
@@ -187,38 +194,44 @@ export function QueuePanel() {
         <div ref={scroll} className="scroll-area flex-1 overflow-y-auto px-2 pb-8">
           {current && (
             <>
-              <h3 className="px-2 pb-2 pt-2 text-base font-bold">Now playing</h3>
-              <div className="flex items-center gap-3 px-2 py-1.5">
-                <div className="flex min-w-0 flex-1 items-center gap-3"><Track track={current} playing={playing} /></div>
-                {canControl && <button type="button" onClick={() => st().next()} title="Skip to next song" aria-label="Skip to next song" className={actionClass}>
-                  <NextIcon size={18} />
-                </button>}
+              <h3 className="eyebrow px-2 pb-2 pt-2">Now playing</h3>
+              <div className="flex items-center gap-3 rounded-control bg-well px-2 py-2">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <Track track={current} playing={playing} />
+                </div>
+                {canControl && (
+                  <button type="button" onClick={() => st().next()} title="Skip to next song" aria-label="Skip to next song" className={actionClass}>
+                    <NextIcon size={18} />
+                  </button>
+                )}
               </div>
             </>
           )}
           {queued.length > 0 && (
             <>
-              <div className="flex items-center justify-between px-2 pb-2 pt-6">
-                <h3 className="text-base font-bold">Next in queue</h3>
-                {canControl && <button type="button" onClick={() => st().clearQueue()} className="text-sm font-bold text-subdued hover:text-white">
-                  Clear queue
-                </button>}
+              <div className="flex items-center justify-between px-2 pb-1 pt-6">
+                <h3 className="eyebrow">Next in queue</h3>
+                {canControl && (
+                  <button type="button" onClick={() => st().clearQueue()} className="rounded-full px-3 py-1 text-xs font-semibold text-subdued hover:text-essential">
+                    Clear queue
+                  </button>
+                )}
               </div>
               {rows(queued)}
             </>
           )}
           {contextual.length > 0 && (
             <>
-              <h3 className="px-2 pb-2 pt-6 text-base font-bold">
-                Next from: <span className="text-subdued">{context?.name ?? "your queue"}</span>
+              <h3 className="eyebrow truncate px-2 pb-2 pt-6">
+                Next from: <span className="text-essential">{context?.name ?? "your queue"}</span>
               </h3>
               {rows(contextual)}
             </>
           )}
           {suggested.length > 0 && (
             <>
-              <h3 className="px-2 pb-1 pt-6 text-base font-bold">Next: similar songs</h3>
-              <p className="px-2 pb-2 text-[13px] text-subdued">Autoplay picks songs like this one</p>
+              <h3 className="eyebrow px-2 pt-6">Next: similar songs</h3>
+              <p className="px-2 pb-2 pt-1 text-xs text-subdued">Autoplay picks songs like this one</p>
               {rows(suggested)}
             </>
           )}
@@ -228,7 +241,7 @@ export function QueuePanel() {
             </p>
           )}
         </div>
-      </div>
+      </Plate>
     </div>
   );
 }

@@ -7,7 +7,7 @@ export type EditableMeta = Pick<
   "title" | "subtitle" | "artists" | "albumArtist" | "album" | "film" | "genres" | "year" | "releaseDate" | "trackNo" | "trackTotal" | "discNo" | "label" | "copyright" | "explicit" | "composers" | "lyricists" | "language" | "isrc"
 >;
 
-const field = "h-10 w-full rounded-md bg-white/[0.07] px-3 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-muted focus:ring-white/40";
+const field = "field h-10 px-3 text-sm";
 const list = (v: string) =>
   v
     .split(/\s*[,;]\s*/)
@@ -17,7 +17,7 @@ const list = (v: string) =>
 function Field({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <label className={`block ${wide ? "sm:col-span-2" : ""}`}>
-      <span className="mb-1 block text-xs font-semibold text-subdued">{label}</span>
+      <span className="eyebrow mb-1.5 block">{label}</span>
       {children}
     </label>
   );
@@ -51,17 +51,17 @@ export function TrackForm({ value, onChange }: { value: EditableMeta; onChange: 
       </Field>
       <div className="grid grid-cols-3 gap-3 sm:col-span-2">
         <Field label="Year">
-          <input className={field} inputMode="numeric" value={value.year ?? ""} onChange={(e) => set("year", Number(e.target.value) || undefined)} />
+          <input className={`${field} meta`} inputMode="numeric" value={value.year ?? ""} onChange={(e) => set("year", Number(e.target.value) || undefined)} />
         </Field>
         <Field label="Track #">
-          <input className={field} inputMode="numeric" value={value.trackNo ?? ""} onChange={(e) => set("trackNo", Number(e.target.value) || undefined)} />
+          <input className={`${field} meta`} inputMode="numeric" value={value.trackNo ?? ""} onChange={(e) => set("trackNo", Number(e.target.value) || undefined)} />
         </Field>
         <Field label="Disc #">
-          <input className={field} inputMode="numeric" value={value.discNo ?? ""} onChange={(e) => set("discNo", Number(e.target.value) || undefined)} />
+          <input className={`${field} meta`} inputMode="numeric" value={value.discNo ?? ""} onChange={(e) => set("discNo", Number(e.target.value) || undefined)} />
         </Field>
       </div>
       <Field label="Release date">
-        <input className={field} type="date" value={value.releaseDate ?? ""} onChange={(e) => set("releaseDate", e.target.value || undefined)} />
+        <input className={`${field} meta`} type="date" value={value.releaseDate ?? ""} onChange={(e) => set("releaseDate", e.target.value || undefined)} />
       </Field>
       <Field label="Label">
         <input className={field} value={value.label ?? ""} onChange={(e) => set("label", e.target.value || undefined)} />
@@ -75,8 +75,8 @@ export function TrackForm({ value, onChange }: { value: EditableMeta; onChange: 
       <Field label="Copyright" wide>
         <input className={field} value={value.copyright ?? ""} onChange={(e) => set("copyright", e.target.value || undefined)} />
       </Field>
-      <label className="flex items-center gap-2 text-sm text-subdued">
-        <input type="checkbox" className="h-4 w-4 accent-[#1ed760]" checked={Boolean(value.explicit)} onChange={(e) => set("explicit", e.target.checked)} />
+      <label className="flex items-center gap-3 self-end py-1.5 text-sm">
+        <input type="checkbox" role="switch" className="switch" checked={Boolean(value.explicit)} onChange={(e) => set("explicit", e.target.checked)} />
         Explicit
       </label>
     </div>

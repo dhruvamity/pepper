@@ -22,7 +22,27 @@ To keep Pepper to people you know, list their emails in `LISTENER_EMAILS` (or `@
 
 ## Friends, Jams and collaborative playlists
 
-Open **Friends & Jams** from the desktop sidebar or the **You** tab on phones (which also holds your stats, playback settings and admin tools; an active Jam shows as a green pill above the mini player). Share your invite link (or let a friend scan its QR code): opening `/add/<code>` connects you in one tap, and **Replace link** retires links you already sent out. Raw Pepper IDs still work for older invites. Listening activity is off by default; turn it on and choose which accepted contacts may see the current song. Jam requests expire after 30 minutes. The recipient can accept or decline, and the requester can join the synchronized room after acceptance. **Your Library** pins Liked Songs at the top, switches between list and grid, and filters by playlists, artists, albums or recently played; playlist owners can upload a custom cover from **Edit details** (stored next to song covers, cleaned up like any abandoned upload). Every listener has a profile at `/user/<id>` (name, most-played artists and public playlists; switch it to contacts-only or hide top artists from the Friends page). Your own playlists are private until you choose **Who can see this** → anyone with the link, or public (listed on your profile); others can save link/public playlists to their library. Playlist owners can invite accepted contacts as editors; edits are logged, additive changes are transaction-safe, and replacing the full song order requires the current playlist revision.
+Open **Friends & Jams** from the desktop sidebar, the **You** tab on phones (which also holds your stats, playback settings and admin tools), or **Jam → Jam with friends**. An active Jam shows as a pill above the phone mini player. Share your invite link (or let a friend scan its QR code): opening `/add/<code>` connects you in one tap, and **Replace link** retires links you already sent out. Raw Pepper IDs still work. Friends’ activity shows what accepted contacts choose to share. New accounts share with accepted contacts by default, and existing accounts keep their saved privacy choices. You can turn sharing off or select individual contacts under **Your activity privacy**.
+
+Use **Invite to Jam** next to a friend. Requests expire after 30 minutes. When the recipient accepts, the requester can join their room. The Jam status shows when you’re in a room or reconnecting. Refreshing a tab can restore the Jam. A closed tab drops out after a short grace period, and a lost connection expires on its own. The room ends when the host’s last connection expires.
+
+**Your Library** pins Liked Songs at the top, switches between list and grid, and filters by playlists, artists, albums or recently played. Playlist owners can upload a custom cover from **Edit details** (stored next to song covers, cleaned up like any abandoned upload). Every listener has a profile at `/user/<id>` (most-played artists and public playlists; switch it to contacts-only or hide top artists from the Friends page). Your own playlists are private until you choose **Who can see this** → anyone with the link, or public (listed on your profile); others can save link and public playlists to their library.
+
+Playlist owners can invite accepted contacts as editors. Pepper logs edits, handles concurrent additions, and requires the current revision to replace the full song order.
+
+## Play a song on an Echo
+
+**Play on Alexa** sends an MP3 or M4A song from Pepper to an Echo over Wi-Fi. Pepper gives Voice Monkey a temporary signed URL to the audio in your private R2 or Backblaze B2 bucket. The Echo can fetch the song after you close Pepper.
+
+1. Enable Voice Monkey in the Alexa app using the Amazon account linked to your Echo. Create a Voice Monkey **Speaker** for the Echo and follow the pairing steps to connect it with an Alexa Routine. [Voice Monkey setup](https://voicemonkey.io/docs/getting-started/add-device)
+2. Create a Voice Monkey API token and set it in the server environment as `VOICE_MONKEY_API_TOKEN`. Set `ALEXA_PEPPER_USER_ID` to the ID shown on your profile card under **Account**. Restart the local server or redeploy and sign into that Firebase account. Pepper discovers Voice Monkey Speakers automatically. [API tokens](https://voicemonkey.io/docs/api/authentication)
+3. Open an MP3 or M4A song up to four minutes long, select **More options → Play on Alexa**, and choose your Echo. If it stays silent, check its pairing in Voice Monkey and the Alexa app. [Voice Monkey media limits](https://voicemonkey.io/docs/media#using-audio)
+
+For longer songs, create one enabled Flow per Speaker. Name it `Pepper: <speaker-id>` using the device ID from Voice Monkey. Connect **Start → Audio**, select the matching Speaker, and choose **Long audio**. Save to get the four-digit Flow reference, then set the track URL to `{PEPPER_AUDIO_URL_1234}`, replacing `1234` with that reference. Pepper discovers the Flow by name. [Long audio Flows](https://voicemonkey.io/docs/flows#the-audio-node)
+
+For an explicit mapping, set `ALEXA_SPEAKERS` to a JSON array such as `[{"name":"Bedroom Echo Dot","flow":"1234"}]`. Pepper uses those Flows in place of discovery.
+
+Each request starts the chosen song from the beginning. Pepper pauses an active browser copy of that song when Voice Monkey accepts the request, and reports the request as sent while the Echo starts independently. Use “Alexa, stop” to stop the Echo. Queue continuation, autoplay, seek and playback status on the website are outside this version.
 
 ## Import a music collection
 
@@ -40,6 +60,14 @@ npm run import -- "/path/to/collection"             # do it
 - **Safe to repeat**: songs already in Pepper are skipped, so you can stop with Ctrl+C, run again later, or add `--limit 20` to try a few first.
 
 Check how well autoplay continues from a single song on your library with `npm run eval:autoplay` (hides a quarter of each playlist and counts how many autoplay finds again).
+
+## Focus, tuning and insight
+
+- **Sleep and focus timer:** the dial in **Playback settings** pauses playback after the chosen minutes (it is called a focus timer in Salt). Salt's Home also has **Focus today**: minutes listened today against a daily goal you set, with a one-tap 25-minute session.
+- **Tune this mix:** the sliders button on a mix or song page adjusts energy, tempo and familiarity. The picks update live, and autoplay and song radio follow the setting for that mix or song. Settings are kept per device.
+- **Daily goals:** **Your stats** compares today with your average over the earlier days you listened in the last two weeks. Each listener's profile stores one small total per day, counted from the first play after this release.
+- **Admin insight:** the dashboard shows daily plays stacked by source, and weekly retention for listeners grouped by the week they joined (up to the 1,000 most recently seen).
+- **Announcements:** Home mentions this week's uploads and introduces Salt; a dismissed card stays dismissed on that device.
 
 ## How it works
 

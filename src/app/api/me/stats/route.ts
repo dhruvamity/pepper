@@ -1,3 +1,4 @@
+import { listeningDays } from "@/lib/analytics/days";
 import { decayed, TASTE_HALF_LIFE } from "@/lib/analytics/score";
 import { requireUser } from "@/lib/server/auth";
 import { repo } from "@/lib/server/db";
@@ -10,6 +11,7 @@ export const GET = route(async (req) => {
   const [taste, catalog, recent] = await Promise.all([db.getTaste(u.uid), db.getCatalog(), db.recentPlays(40, u.uid)]);
   const byId = new Map(catalog.tracks.map((t) => [t.id, t]));
   const now = Date.now();
+  const tz = Math.max(-900, Math.min(900, Number(new URL(req.url).searchParams.get("tz")) || 0));
 
   const topTracks = Object.entries(taste.plays)
     .filter(([id]) => byId.has(id))
@@ -62,6 +64,7 @@ export const GET = route(async (req) => {
     topArtists,
     topGenres,
     hours,
+    days: listeningDays(taste.days, now, tz),
     persona,
     obsession,
     recent: recent.filter((e) => byId.has(e.trackId)).slice(0, 20).map((e) => ({ trackId: e.trackId, at: e.at, outcome: e.outcome, source: e.source })),

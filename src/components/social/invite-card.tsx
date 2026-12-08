@@ -1,16 +1,18 @@
 "use client";
 
-import { Copy, Link2, QrCode, RefreshCw, Share2, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import useSWR from "swr";
 import { api, fetcher } from "@/lib/client/api";
-import { parseInviteInput } from "@/lib/invite";
 import { toast } from "@/lib/client/toast";
+import { parseInviteInput } from "@/lib/invite";
+import { CopyIcon, QrCodeIcon, RetryIcon, ShareIcon, UserPlusIcon } from "../icons";
+import { Button } from "../kit/button";
+import { ProfileCard } from "../kit/widgets/profile-card";
 
-/** "Invite friends": the listener's link as QR + share/copy, and a box to paste a friend's link. */
-export function InviteCard({ uid, onConnected }: { uid?: string; onConnected: () => Promise<unknown> }) {
+/** Your Profile Card for inviting friends: the invite link as share, copy and QR, and a box to paste a friend's. */
+export function InviteCard({ name, avatar, uid, onConnected }: { name?: string; avatar?: string; uid?: string; onConnected: () => Promise<unknown> }) {
   const router = useRouter();
   const { data: invite, mutate } = useSWR<{ code: string; path: string }>(uid ? "/api/me/invite" : null, fetcher, { revalidateOnFocus: false });
   const [qr, setQr] = useState(false);
@@ -70,31 +72,43 @@ export function InviteCard({ uid, onConnected }: { uid?: string; onConnected: ()
   };
 
   return (
-    <section className="rounded-xl bg-card p-5">
-      <div className="flex items-start gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent"><Link2 /></div>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-bold">Invite friends</h2>
-          <p className="mt-1 text-sm text-subdued">Send your link or let a friend scan the code. Opening it connects you in one tap.</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button type="button" disabled={!url} onClick={() => void share()} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-black disabled:opacity-50"><Share2 size={16} /> Share link</button>
-            <button type="button" disabled={!url} onClick={() => void copy()} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20 disabled:opacity-50"><Copy size={16} /> Copy</button>
-            <button type="button" disabled={!url} onClick={() => setQr((v) => !v)} aria-pressed={qr} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20 disabled:opacity-50"><QrCode size={16} /> QR code</button>
+    <ProfileCard
+      name={name ?? "You"}
+      avatar={avatar}
+      detail="Opening your link connects a friend."
+      id={uid}
+      onCopy={(ok) => (ok ? toast("Pepper ID copied") : toast("Could not copy Pepper ID", "error"))}
+      actions={
+        <>
+          <Button size="sm" variant="primary" disabled={!url} onClick={() => void share()} icon={<ShareIcon size={15} />}>
+            Share link
+          </Button>
+          <Button size="sm" disabled={!url} onClick={() => void copy()} icon={<CopyIcon size={15} />}>
+            Copy link
+          </Button>
+          <Button size="sm" disabled={!url} aria-expanded={qr} onClick={() => setQr((open) => !open)} icon={<QrCodeIcon size={15} />}>
+            {qr ? "Hide QR code" : "Show QR code"}
+          </Button>
+        </>
+      }
+    >
+      <div className="px-2 pb-2">
+        {qr && url && (
+          <div className="mt-3 flex flex-col items-center gap-3 rounded-card bg-well p-4">
+            <QRCodeSVG value={url} size={176} marginSize={3} title="Scan to connect on Pepper" className="rounded-control" />
+            <input aria-label="Your invite link" value={url} readOnly onFocus={(event) => event.target.select()} className="field meta h-9 px-3 text-center text-xs" />
+            <Button size="sm" variant="ghost" onClick={() => void rotate()} icon={<RetryIcon size={13} />}>
+              Replace link
+            </Button>
           </div>
-          {qr && url && (
-            <div className="mt-4 flex flex-col items-center gap-3 rounded-lg bg-black/30 p-4">
-              <div className="rounded-lg bg-white p-2"><QRCodeSVG value={url} size={176} marginSize={1} title="Scan to connect on Pepper" /></div>
-              <input aria-label="Your invite link" value={url} readOnly onFocus={(event) => event.target.select()} className="w-full rounded bg-white/10 px-3 py-2 text-center text-sm" />
-              <button type="button" onClick={() => void rotate()} className="inline-flex items-center gap-1.5 text-xs text-subdued hover:text-white"><RefreshCw size={12} /> Replace link</button>
-            </div>
-          )}
-        </div>
+        )}
+        <form className="mt-4 flex flex-wrap gap-2 border-t border-hair pt-4" onSubmit={(event) => void connect(event)}>
+          <input value={input} onChange={(event) => setInput(event.target.value)} aria-label="Friend’s invite link or Pepper ID" placeholder="Paste a friend’s invite link" className="field h-10 min-w-0 flex-1 basis-48 px-3 text-sm" />
+          <Button type="submit" disabled={busy || !input.trim()} icon={<UserPlusIcon size={16} />}>
+            Connect
+          </Button>
+        </form>
       </div>
-      <form className="mt-4 flex gap-2 border-t border-white/10 pt-4" onSubmit={(event) => void connect(event)}>
-        <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Paste a friend’s invite link" aria-label="Friend’s invite link or Pepper ID" className="h-11 min-w-0 flex-1 rounded bg-black/40 px-3 text-sm outline-none focus:ring-1 focus:ring-white/30" />
-        <button disabled={busy || !input.trim()} className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-black disabled:opacity-50"><UserPlus size={17} /> Connect</button>
-      </form>
-      {uid && <p className="mt-3 text-xs text-muted">Pepper ID (for older invites): <code className="select-all">{uid}</code></p>}
-    </section>
+    </ProfileCard>
   );
 }

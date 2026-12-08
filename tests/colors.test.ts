@@ -1,0 +1,51 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+/**
+ * Colours belong in tokens (globals.css), so Pepper and Salt differ only in token values.
+ * This fails when a hex colour appears in a view file outside the allowed palette files.
+ */
+const root = fileURLToPath(new URL("..", import.meta.url));
+
+/** Files that own a palette of their own. */
+const PALETTES = new Set([
+  "src/components/admin/charts.tsx", // validated chart series colours
+  "src/components/google-mark.tsx", // Google's brand mark
+]);
+
+/**
+ * Hex colours still waiting to move into tokens, per file. The restyle emptied it; it may only stay
+ * empty (or, if a colour must be parked here for a while, shrink again).
+ */
+const BACKLOG: Record<string, number> = {};
+
+const HEX = /(?<![&\w])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g;
+
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === "api" ? [] : sources(path);
+    return /\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
+
+describe("hardcoded colours", () => {
+  const counts = new Map(
+    ["src/app", "src/components"]
+      .flatMap((dir) => sources(join(root, dir)))
+      .map((path) => [relative(root, path), readFileSync(path, "utf8").match(HEX)?.length ?? 0] as const)
+      .filter(([file, n]) => n > 0 && !PALETTES.has(file)),
+  );
+
+  it("adds none to app/ or components/", () => {
+    const over = [...counts].filter(([file, n]) => n > (BACKLOG[file] ?? 0)).map(([file, n]) => `${file}: ${n} (allowed ${BACKLOG[file] ?? 0})`);
+    expect(over).toEqual([]);
+  });
+
+  it("keeps the backlog honest", () => {
+    const stale = Object.entries(BACKLOG).filter(([file, n]) => (counts.get(file) ?? 0) < n).map(([file, n]) => `${file}: lower ${n} to ${counts.get(file) ?? 0}`);
+    expect(stale).toEqual([]);
+  });
+});

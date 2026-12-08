@@ -2,6 +2,8 @@
 
 import { api } from "../api";
 import { toast } from "../toast";
+import { savedTune } from "../tune";
+import { tuneParams } from "../../recs/tune";
 import { usePlayer } from "./store";
 
 let radioRequest = 0;
@@ -11,7 +13,8 @@ export async function startRadio(seedId: string, title: string) {
   const request = ++radioRequest;
   const before = usePlayer.getState();
   try {
-    const { items } = await api<{ items: { id: string }[] }>(`/api/radio?mode=radio&limit=40&seeds=${seedId}`);
+    const q = new URLSearchParams({ mode: "radio", limit: "40", seeds: seedId, ...tuneParams(savedTune(`radio:${seedId}`)) });
+    const { items } = await api<{ items: { id: string }[] }>(`/api/radio?${q}`);
     const current = usePlayer.getState();
     if (request !== radioRequest || current.restartToken !== before.restartToken || current.playing !== before.playing) return;
     current.playList([seedId, ...items.map((i) => i.id)], 0, { type: "radio", id: seedId, name: `${title} Radio`, href: `/track/${seedId}` }, { shuffle: false });

@@ -1,9 +1,13 @@
-/** Production-browser QA in a disposable copy; never reads .env or touches cloud data. */
+/**
+ * Production-browser QA in a disposable copy; never reads .env or touches cloud data.
+ * Extra arguments go to Playwright. With PEPPER_SHOTS=<dir> the build keeps the real web
+ * fonts and e2e/visual.spec.ts writes screenshots and an axe report there.
+ */
 import { spawn, spawnSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, delimiter } from "node:path";
+import { dirname, join, delimiter, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -27,15 +31,16 @@ let passed = false;
 try {
   for (const name of ["src", "public", "scripts", "package.json", "package-lock.json", "tsconfig.json", "next.config.ts"])
     await cp(join(root, name), join(app, name), { recursive: true });
-  // The test build uses system fonts so it does not fetch Google's font assets.
-  const layoutFile = join(app, "src/app/layout.tsx");
-  const layout = (await readFile(layoutFile, "utf8"))
-    .replace('import { Figtree } from "next/font/google";\n', "")
-    .replace(/const figtree = Figtree\([\s\S]*?\n\}\);\n/, 'const figtree = { variable: "" };\n');
-  await writeFile(layoutFile, layout);
-  const cssFile = join(app, "src/app/globals.css");
-  const css = (await readFile(cssFile, "utf8")).replace('--font-sans: var(--font-figtree), "Helvetica Neue", Helvetica, Arial, sans-serif;', '--font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;');
-  await writeFile(cssFile, css);
+  const shots = process.env.PEPPER_SHOTS ? resolvePath(root, process.env.PEPPER_SHOTS) : undefined;
+  // The functional test build uses system fonts so it does not fetch Google's font assets.
+  if (!shots) {
+    const layoutFile = join(app, "src/app/layout.tsx");
+    const layout = (await readFile(layoutFile, "utf8"))
+      .replace(/import \{[^}]*\} from "next\/font\/google";\n/, "")
+      .replace(/const (\w+) = \w+\(\{\s*variable:[\s\S]*?\n\}\);\n/g, 'const $1 = { variable: "" };\n');
+    if (layout.includes("next/font")) throw new Error("Could not strip web fonts from the test build");
+    await writeFile(layoutFile, layout);
+  }
   // APFS clone is fast and keeps Turbopack's dependency root within the isolated app.
   const cloned = process.platform === "darwin" && spawnSync("cp", ["-cR", join(root, "node_modules"), join(app, "node_modules")]).status === 0;
   if (!cloned) await cp(join(root, "node_modules"), join(app, "node_modules"), { recursive: true });
@@ -53,8 +58,10 @@ try {
     });
   });
   console.log(`Isolated test app: ${origin}; artifacts: ${workspace}`);
-  await run(["node_modules/@playwright/test/cli.js", "test"], root, {
+  await run(["node_modules/@playwright/test/cli.js", "test", ...process.argv.slice(2)], root, {
     ...env, PEPPER_E2E_ORIGIN: origin, PEPPER_E2E_OUTPUT: join(workspace, "results"),
+    ...(shots ? { PEPPER_SHOTS: shots } : {}),
+    ...(process.env.PEPPER_AXE_STRICT ? { PEPPER_AXE_STRICT: process.env.PEPPER_AXE_STRICT } : {}),
     ...((process.env.PEPPER_E2E_BROWSER || (existsSync("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
       ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : undefined))
       ? { PEPPER_E2E_BROWSER: process.env.PEPPER_E2E_BROWSER || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" } : {}),

@@ -1,7 +1,9 @@
 import { z } from "zod";
+import { sharesActivityWith } from "@/lib/activity";
 import { requireUser } from "@/lib/server/auth";
 import { repo } from "@/lib/server/db";
 import { HttpError, json, readJson, route } from "@/lib/server/http";
+import { isActive, isMember } from "@/lib/server/jam";
 import { connectionIdFor } from "@/lib/server/social";
 import { INVITE_CODE } from "@/lib/invite";
 
@@ -19,24 +21,33 @@ export const GET = route(async (req) => {
     const profile = await db.getUser(userId);
     return { connection, userId, profile };
   }));
-  const activityByUid = new Map((await db.getActivities(targets.filter((target) => target.connection.status === "accepted").map((target) => target.userId))).map((activity) => [activity.uid, activity]));
+  const visible = targets.filter(({ connection, profile }) => {
+    if (connection.status !== "accepted" || !profile) return false;
+    return sharesActivityWith(profile, user.uid);
+  });
+  const activityByUid = new Map((await db.getActivities(visible.map(({ userId }) => userId))).map((activity) => [activity.uid, activity]));
+  const now = Date.now();
   const contacts = targets.map(({ connection, userId, profile }) => {
-    const activity = connection.status === "accepted" ? activityByUid.get(userId) ?? null : null;
-    const canSeeActivity = Boolean(
-      connection.status === "accepted" && profile?.activitySharing && profile.activityVisibleTo?.includes(user.uid) && activity && activity.expiresAt > Date.now(),
-    );
+    const activity = activityByUid.get(userId);
     const safeProfile = { uid: profile?.uid ?? userId, name: profile?.name ?? "Pepper listener", photoURL: profile?.photoURL };
     return {
       id: connection.id,
       status: connection.status,
       requestedBy: connection.requesterUid,
       user: safeProfile,
-      activity: canSeeActivity ? activity : null,
+      activity: activity && activity.expiresAt > now ? activity : null,
     };
   });
-  const requests = (await db.listJamRequests(user.uid)).map((request) => ({
-    ...request,
-    status: ["pending", "accepted"].includes(request.status) && request.expiresAt <= Date.now() ? "expired" : request.status,
+  const requests = await Promise.all((await db.listJamRequests(user.uid)).map(async (request) => {
+    if (request.status !== "pending" && request.status !== "accepted") return request;
+    if (request.expiresAt <= now) return { ...request, status: "expired" };
+    if (!request.jamId) return request;
+    const jam = await db.getJam(request.jamId);
+    const removed = jam?.removed.some((uid) => uid === request.fromUid || uid === request.toUid);
+    if (!isActive(jam, now) || removed || (request.status === "pending" && !isMember(jam, request.fromUid, now))) {
+      return { ...request, status: "expired" };
+    }
+    return request;
   }));
   return json({ connections: contacts, jamRequests: requests });
 });

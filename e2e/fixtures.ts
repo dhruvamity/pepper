@@ -41,13 +41,26 @@ export function tone(frequency: number) {
   for (let i = 0; i < samples; i++) b.writeInt16LE(Math.round(Math.sin(i * 2 * Math.PI * frequency / rate) * 2500), 44 + i * 2);
   return b;
 }
-export async function uploadSong(admin: Session, title: string, frequency: number, artist = "E2E Artist") {
+export interface SongExtras { album?: string; genres?: string[]; cover?: { lg: Buffer; sm: Buffer; color: string } }
+export async function uploadSong(admin: Session, title: string, frequency: number, artist = "E2E Artist", extra: SongExtras = {}) {
   const bytes = tone(frequency), contentType = "audio/wav";
   const sha256 = createHash("sha256").update(bytes).digest("hex");
-  const { uploadId, trackId, duplicate, audio } = await api("/api/admin/uploads", admin, { audio: { sha256, size: bytes.length, ext: "wav", contentType } });
+  const art = extra.cover;
+  const { uploadId, trackId, duplicate, audio, cover } = await api("/api/admin/uploads", admin, { audio: { sha256, size: bytes.length, ext: "wav", contentType },
+    ...(art ? { cover: { hash: createHash("sha256").update(art.lg).digest("hex"), ext: "webp", sm: { size: art.sm.length }, lg: { size: art.lg.length } } } : {}) });
   if (!duplicate) {
     expect((await fetch(new URL(audio.upload.url, origin), { method: "PUT", headers: audio.upload.headers, body: bytes })).ok).toBeTruthy();
-    await api("/api/admin/tracks", admin, { trackId, title, rawTitle: title, durationMs: 30000, artists: [artist], album: "E2E Album", genres: ["Pop"],
+    const images: Record<string, unknown> = {}, uploaded: unknown[] = [];
+    for (const size of ["sm", "lg"] as const) {
+      if (!art) break;
+      const target = cover[size];
+      images[size] = { provider: target.provider, key: target.key, size: art[size].length, contentType: target.contentType };
+      if (!target.upload) continue;
+      expect((await fetch(new URL(target.upload.url, origin), { method: "PUT", headers: target.upload.headers, body: new Uint8Array(art[size]) })).ok).toBeTruthy();
+      uploaded.push(images[size]);
+    }
+    await api("/api/admin/tracks", admin, { trackId, title, rawTitle: title, durationMs: 30000, artists: [artist], album: extra.album ?? "E2E Album", genres: extra.genres ?? ["Pop"],
+      ...(art ? { cover: { ...images, color: art.color }, newObjects: uploaded } : {}),
       audio: { provider: audio.provider, key: audio.key, contentType, size: bytes.length, sha256, originalName: title + ".wav" },
       lyrics: { plain: "First line\nSecond line", synced: [{ t: 0, text: "First line" }, { t: 10000, text: "Second line" }], source: "tag" },
       enrich: { lyrics: false, artistImages: false }, uploadId,

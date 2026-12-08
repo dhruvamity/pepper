@@ -163,8 +163,9 @@ export interface UserProfile {
   createdAt: number;
   lastSeenAt: number;
   onboarded: boolean;
-  /** Listening presence is private until the user enables it and selects contacts. */
+  /** Listening activity is shared only with accepted contacts in the chosen audience. */
   activitySharing?: boolean;
+  activityAudience?: "contacts" | "selected";
   activityVisibleTo?: string[];
   /** Short code behind the listener's invite link (/add/<code>); regenerated on request. */
   inviteCode?: string;
@@ -323,6 +324,8 @@ export interface UserTaste {
   plays: Record<string, number>; // trackId -> stream count
   skips: Record<string, number>; // trackId -> skip count
   hours: Record<string, number>; // "0".."23" -> plays
+  /** Listening per calendar day at the listener's clock (YYYY-MM-DD). */
+  days?: Record<string, { ms?: number; plays?: number; completes?: number }>;
   totalMs: number;
   totalPlays: number;
   updatedAt: number;

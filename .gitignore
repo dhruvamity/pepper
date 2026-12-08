@@ -51,3 +51,6 @@ firestore-debug.log*
 # Claude Agent Context & History (Ignored to protect secrets & session data)
 .claude-context/
 claude-context/
+
+# UI screenshots and axe reports (npm run test:ui)
+/.shots/

@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SegmentedLinks } from "@/components/kit/segmented";
 import { TopBar } from "@/components/nav/top-bar";
 import { EmptyState } from "@/components/ui/collection";
 import { useMe } from "@/lib/client/me";
@@ -20,18 +20,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div>
       <TopBar showBack={false}>
-        <span className="text-xl font-bold sm:text-2xl">Admin</span>
+        <h1 className="text-xl font-semibold sm:text-2xl">Admin</h1>
       </TopBar>
-      <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-4 sm:px-6">
-        {TABS.map((t) => (
-          <Link
-            key={t.href}
-            href={t.href}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${path === t.href ? "bg-white text-black" : "bg-white/10 text-white hover:bg-white/20"}`}
-          >
-            {t.label}
-          </Link>
-        ))}
+      <div className="px-4 pb-4 sm:px-6">
+        <SegmentedLinks label="Admin sections" items={TABS} current={path} />
       </div>
       {children}
     </div>

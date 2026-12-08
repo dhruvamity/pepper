@@ -4,16 +4,21 @@
  * Small, dependency-free SVG charts for the admin dashboard.
  * Spec: bars ≤24px with 4px rounded data-ends and a 2px gap, hairline solid gridlines,
  * clean y ticks, tooltip on hover/focus, values never encoded by colour alone.
- * Colours were validated for the #181818 surface (dataviz validate_palette.js):
- * series-1 #1aa34a (on-brand green, inside the lightness band), series-2 #3987e5.
+ * The series colours, as a pair and as a stack of four, pass every check of dataviz's
+ * validate_palette.js on each surface they sit on, in both themes (#0e0e0f, #151517, #1a1a1c,
+ * #070c1a, #0c152a, #101c38): series-1 is a chili inside the dark lightness band, then a blue, a
+ * green and a violet. Grid, axis and label inks are tokens.
  */
 import { useLayoutEffect, useRef, useState } from "react";
+import { Plate } from "../kit/plate";
+import { Ruler } from "../kit/widget";
 
-export const SERIES_1 = "#1aa34a";
+export const SERIES_1 = "#e0602f";
 export const SERIES_2 = "#3987e5";
-const GRID = "#2c2c2a";
-const AXIS = "#383835";
-const MUTED = "#898781";
+export const SERIES = [SERIES_1, SERIES_2, "#199e70", "#9a6ee0"] as const;
+const GRID = "var(--color-hair)";
+const AXIS = "var(--color-tick)";
+const MUTED = "var(--color-subdued)";
 
 /** Clean axis maximum and tick step; counts never get fractional ticks. */
 function niceMax(v: number, integer = true): { max: number; step: number } {
@@ -64,11 +69,11 @@ export function ColumnChart({ data, height = 180, ariaLabel, xEvery = 1, unit = 
   return (
     <div ref={ref} className="relative min-w-0" style={{ height }}>
       {w > 0 && (
-        <svg width={w} height={height} role="img" aria-label={ariaLabel} className="block overflow-visible">
+        <svg width={w} height={height} role="group" aria-label={ariaLabel} className="block overflow-visible">
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={padL} x2={w - 4} y1={y(t)} y2={y(t)} stroke={t === 0 ? AXIS : GRID} strokeWidth={1} shapeRendering="crispEdges" />
-              <text x={padL - 6} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill={MUTED} className="tabular-nums">
+              <line x1={padL} x2={w - 4} y1={y(t)} y2={y(t)} style={{ stroke: t === 0 ? AXIS : GRID }} strokeWidth={1} shapeRendering="crispEdges" />
+              <text aria-hidden x={padL - 6} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} style={{ fill: MUTED }} className="meta">
                 {fmtTick(t)}
               </text>
             </g>
@@ -89,15 +94,16 @@ export function ColumnChart({ data, height = 180, ariaLabel, xEvery = 1, unit = 
                   height={innerH}
                   fill="transparent"
                   tabIndex={0}
+                  role="img"
                   aria-label={`${d.label}: ${d.value.toLocaleString()}${unit}`}
                   onPointerEnter={() => setHover(i)}
                   onPointerLeave={() => setHover(null)}
                   onFocus={() => setHover(i)}
                   onBlur={() => setHover(null)}
-                  className="outline-none"
+                  className="focus-visible:outline-2 focus-visible:outline-accent"
                 />
                 {i % xEvery === 0 && (
-                  <text x={padL + i * band + band / 2} y={height - 6} textAnchor="middle" fontSize={10} fill={MUTED}>
+                  <text aria-hidden x={padL + i * band + band / 2} y={height - 6} textAnchor="middle" fontSize={10} style={{ fill: MUTED }}>
                     {d.label}
                   </text>
                 )}
@@ -108,11 +114,11 @@ export function ColumnChart({ data, height = 180, ariaLabel, xEvery = 1, unit = 
       )}
       {hv && hover != null && (
         <div
-          className="pointer-events-none absolute z-10 min-w-[120px] rounded-md bg-[#2a2a2a] px-3 py-2 text-xs shadow-float"
+          className="pointer-events-none absolute z-10 min-w-[120px] rounded-control bg-elevated-hover px-3 py-2 text-xs shadow-float"
           style={{ left: Math.min(w - 140, Math.max(0, padL + hover * band + band / 2 - 60)), top: 0 }}
           role="status"
         >
-          <div className="text-sm font-bold text-white">
+          <div className="num text-lg text-essential">
             {hv.value.toLocaleString()}
             {unit}
           </div>
@@ -120,7 +126,7 @@ export function ColumnChart({ data, height = 180, ariaLabel, xEvery = 1, unit = 
           {hv.detail?.map((r) => (
             <div key={r.k} className="mt-0.5 flex justify-between gap-3 text-subdued">
               <span>{r.k}</span>
-              <span className="font-semibold text-white">{r.v}</span>
+              <span className="meta text-essential">{r.v}</span>
             </div>
           ))}
         </div>
@@ -130,43 +136,42 @@ export function ColumnChart({ data, height = 180, ariaLabel, xEvery = 1, unit = 
 }
 
 export function Meter({ value, max, color = SERIES_1, label }: { value: number; max: number; color?: string; label: string }) {
-  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   return (
-    <div className="h-2 w-full rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${color} 22%, #181818)` }} role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-label={label}>
-      <div className="h-2 rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
+    <div role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-label={label}>
+      <Ruler value={max > 0 ? value / max : 0} hue={color} />
     </div>
   );
 }
 
 export function StatTile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-lg bg-card p-4">
-      <div className="text-xs font-semibold text-subdued">{label}</div>
-      <div className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
-    </div>
+    <Plate className="min-w-0 p-4">
+      <div className="eyebrow truncate">{label}</div>
+      <div className="num mt-2.5 truncate text-[32px]">{value}</div>
+      {sub && <div className="mt-1.5 text-xs text-subdued">{sub}</div>}
+    </Plate>
   );
 }
 
-export function RankList({ rows, unit = "plays" }: { rows: { key: string; label: React.ReactNode; sub?: React.ReactNode; value: number; lead?: React.ReactNode }[]; unit?: string }) {
+export function RankList({ rows, unit = "plays" }: { rows: { key: string; label: string; sub?: React.ReactNode; value: number; lead?: React.ReactNode }[]; unit?: string }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   if (!rows.length) return <p className="py-6 text-center text-sm text-subdued">No plays in this period yet.</p>;
   return (
     <ol className="space-y-3">
       {rows.map((r, i) => (
         <li key={r.key} className="flex items-center gap-3">
-          <span className="w-4 text-right text-xs tabular-nums text-muted">{i + 1}</span>
+          <span className="meta w-4 text-right text-xs text-subdued">{i + 1}</span>
           {r.lead}
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2">
               <span className="truncate text-sm font-semibold">{r.label}</span>
-              <span className="shrink-0 text-xs tabular-nums text-subdued">
+              <span className="meta shrink-0 text-xs text-subdued">
                 {r.value.toLocaleString()} {unit}
               </span>
             </div>
             {r.sub && <div className="truncate text-xs text-subdued">{r.sub}</div>}
             <div className="mt-1">
-              <Meter value={r.value} max={max} label={`${r.value} ${unit}`} />
+              <Meter value={r.value} max={max} label={`${r.label}: ${r.value} ${unit}`} />
             </div>
           </div>
         </li>

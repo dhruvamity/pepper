@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { publishesActivity } from "@/lib/activity";
 import { requireUser } from "@/lib/server/auth";
 import { repo } from "@/lib/server/db";
 import { HttpError, json, readJson, route } from "@/lib/server/http";
@@ -14,7 +15,7 @@ export const POST = route(async (req) => {
   const input = body.parse(await readJson(req));
   const db = await repo();
   const profile = await db.getUser(user.uid);
-  if (!profile?.activitySharing || !profile.activityVisibleTo?.length || !input.trackId) {
+  if (!profile || !publishesActivity(profile) || !input.trackId) {
     await db.saveActivity(user.uid, null);
     return json({ ok: true, shared: false });
   }

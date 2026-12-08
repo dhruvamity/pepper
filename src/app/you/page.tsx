@@ -1,33 +1,38 @@
 "use client";
 
-import { ChevronRight, Moon, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
+import { ChartIcon, ChevronRightIcon, HeartIcon, LibraryIcon, LogoutIcon, MoonIcon, RadioIcon, SettingsIcon, UploadIcon, UsersIcon } from "@/components/icons";
+import { Plate } from "@/components/kit/plate";
+import { ModeControl } from "@/components/nav/mode-switcher";
 import { Avatar, TopBar } from "@/components/nav/top-bar";
 import { fetcher } from "@/lib/client/api";
 import { useAuth } from "@/lib/client/auth";
-import { sendJamAction, useJam } from "@/lib/client/jam";
+import { jamButtonLabel, sendJamAction, setJamOpen, useJam } from "@/lib/client/jam";
 import { useMe } from "@/lib/client/me";
 import { usePlayer } from "@/lib/client/player/store";
 import type { SocialResponse } from "@/lib/client/social";
 import { useUI } from "@/lib/client/ui";
-import { ChartIcon, HeartIcon, LibraryIcon, LogoutIcon, SettingsIcon, UploadIcon } from "@/components/icons";
 
 function Item({ icon, title, body, badge, href, onClick }: { icon: React.ReactNode; title: string; body?: string; badge?: number; href?: string; onClick?: () => void }) {
   const inner = (
     <>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white">{icon}</span>
+      <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sel text-essential">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold">{title}</span>
         {body && <span className="block truncate text-xs text-subdued">{body}</span>}
       </span>
-      {badge ? <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-black">{badge}</span> : null}
-      <ChevronRight size={18} className="shrink-0 text-subdued" />
+      {badge ? <span className="meta rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent">{badge}</span> : null}
+      <ChevronRightIcon size={14} className="shrink-0 text-subdued" />
     </>
   );
-  const className = "flex w-full items-center gap-4 rounded-lg px-3 py-3 text-left hover:bg-white/10 active:bg-white/5";
-  return href ? <Link href={href} className={className}>{inner}</Link> : <button type="button" onClick={onClick} className={className}>{inner}</button>;
+  const className = "ow-tap flex w-full items-center gap-4 rounded-control px-3 py-2.5 text-left";
+  return href ? (
+    <Link href={href} className={className}>{inner}</Link>
+  ) : (
+    <button type="button" onClick={onClick} className={className}>{inner}</button>
+  );
 }
 
 /** The "You" tab: account, stats, friends, playback settings and admin tools in one place. */
@@ -35,7 +40,7 @@ export default function YouPage() {
   const { user, signOut, mode } = useAuth();
   const { data: me } = useMe();
   const router = useRouter();
-  const jam = useJam((s) => s.room);
+  const jam = useJam(jamButtonLabel);
   const sleeping = usePlayer((s) => s.sleepAt !== null || s.sleepAfterTrack);
   const { data: social } = useSWR<SocialResponse>(me ? "/api/connections" : null, fetcher, { refreshInterval: 60_000 });
   const pending = (social?.connections.filter((c) => c.status === "pending" && c.requestedBy !== me?.user.uid).length ?? 0) + (social?.jamRequests.filter((r) => r.toUid === me?.user.uid && r.status === "pending").length ?? 0);
@@ -43,38 +48,43 @@ export default function YouPage() {
   return (
     <div className="pb-8">
       <TopBar showBack={false}>
-        <h1 className="text-2xl font-bold">You</h1>
+        <h1 className="text-2xl font-semibold">You</h1>
       </TopBar>
-      <div className="mx-auto max-w-2xl px-3 sm:px-6">
-        <Link href={`/user/${me?.user.uid ?? ""}`} className="flex items-center gap-4 rounded-xl bg-card p-4 hover:bg-card-hover">
-          <Avatar size={56} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-lg font-bold">{user?.name}</div>
-            <div className="truncate text-sm text-subdued">{user?.email ?? (mode === "demo" ? "Local demo account" : "")}</div>
-            <div className="mt-1 text-xs font-semibold text-accent">View profile</div>
-          </div>
-          {me?.user.isAdmin && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-bold text-accent">Admin</span>}
-        </Link>
+      <div className="mx-auto max-w-2xl space-y-3 px-2 sm:px-4">
+        <Plate hue="var(--color-accent)" glow={0.28} grain>
+          <Link href={`/user/${me?.user.uid ?? ""}`} className="ow-tap flex items-center gap-4 rounded-[inherit] p-4">
+            <Avatar size={56} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-display text-xl font-semibold tracking-tight">{user?.name}</span>
+              <span className="block truncate text-[13px] text-subdued">{user?.email ?? (mode === "demo" ? "Local demo account" : "")}</span>
+              <span className="mt-1 block text-xs font-semibold text-accent">View profile</span>
+            </span>
+            {me?.user.isAdmin && <span className="rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-accent">Admin</span>}
+          </Link>
+        </Plate>
 
-        <div className="mt-4 space-y-1">
-          <Item icon={<ChartIcon size={20} />} title="Your stats" body="Minutes, top artists, listening clock" href="/stats" />
-          <Item icon={<Users size={20} />} title="Friends & Jams" body={jam ? "You’re in a Jam" : "Invite friends, see what they play"} badge={pending} href="/friends" />
-          <Item icon={<HeartIcon size={20} />} title="Liked Songs" body={`${likes} song${likes === 1 ? "" : "s"}`} href="/liked" />
-          <Item icon={sleeping ? <Moon size={20} /> : <SettingsIcon size={20} />} title="Playback settings" body={sleeping ? "Sleep timer on · crossfade, speed, volume" : "Autoplay, crossfade, volume, speed, sleep timer"} onClick={() => useUI.getState().setPlaybackSettingsOpen(true)} />
+        <div className="md:hidden">
+          <ModeControl />
         </div>
 
+        <Plate className="p-1.5">
+          <Item icon={<ChartIcon size={20} />} title="Your stats" body="Minutes, top artists, listening clock" href="/stats" />
+          <Item icon={<UsersIcon size={20} />} title="Friends & Jams" body="Invite friends, see what they play" badge={pending} href="/friends" />
+          <Item icon={<RadioIcon size={20} />} title={jam} body={jam === "Jam" ? "Listen together in real time" : "Open your Jam"} onClick={() => setJamOpen(true)} />
+          <Item icon={<HeartIcon size={20} />} title="Liked Songs" body={`${likes} song${likes === 1 ? "" : "s"}`} href="/liked" />
+          <Item icon={sleeping ? <MoonIcon size={20} /> : <SettingsIcon size={20} />} title="Playback settings" body={sleeping ? "Sleep timer on · crossfade, speed, volume" : "Autoplay, crossfade, volume, speed, sleep timer"} onClick={() => useUI.getState().setPlaybackSettingsOpen(true)} />
+        </Plate>
+
         {me?.user.isAdmin && (
-          <>
-            <h2 className="mt-6 px-3 text-[11px] font-bold uppercase tracking-widest text-muted">Admin</h2>
-            <div className="mt-1 space-y-1">
-              <Item icon={<ChartIcon size={20} />} title="Dashboard" href="/admin" />
-              <Item icon={<UploadIcon size={20} />} title="Upload music" href="/admin/upload" />
-              <Item icon={<LibraryIcon size={20} />} title="Manage library" href="/admin/library" />
-            </div>
-          </>
+          <Plate as="section" className="p-1.5">
+            <h2 className="eyebrow px-3 pb-1 pt-2 font-sans">Admin</h2>
+            <Item icon={<ChartIcon size={20} />} title="Dashboard" href="/admin" />
+            <Item icon={<UploadIcon size={20} />} title="Upload music" href="/admin/upload" />
+            <Item icon={<LibraryIcon size={20} />} title="Manage library" href="/admin/library" />
+          </Plate>
         )}
 
-        <div className="mt-6">
+        <Plate className="p-1.5">
           <Item
             icon={<LogoutIcon size={20} />}
             title="Log out"
@@ -85,7 +95,7 @@ export default function YouPage() {
               router.replace("/login");
             }}
           />
-        </div>
+        </Plate>
       </div>
     </div>
   );

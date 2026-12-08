@@ -1,34 +1,38 @@
 "use client";
 
 import { PauseIcon, PlayIcon } from "../icons";
+import { cx } from "../kit/cx";
 
-/** The big green circular play button. */
+const SIZES = { sm: ["h-play-sm w-play-sm", 18], md: ["h-play-md w-play-md", 21], lg: ["h-play-lg w-play-lg", 24] } as const;
+
+/** The round Play button: the accent with a dark glyph. */
 export function PlayButton({
   playing,
   onClick,
-  size = 56,
+  size = "lg",
   className = "",
   label,
 }: {
   playing?: boolean;
   onClick: (e: React.MouseEvent) => void;
-  size?: number;
+  size?: keyof typeof SIZES;
   className?: string;
   label?: string;
 }) {
+  const [box, glyph] = SIZES[size];
   return (
     <button
       type="button"
+      data-ow-hover="off"
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();
         onClick(e);
       }}
       aria-label={label ?? (playing ? "Pause" : "Play")}
-      className={`flex shrink-0 items-center justify-center rounded-full bg-accent text-black shadow-[0_8px_8px_rgb(0_0_0/0.3)] transition hover:scale-105 hover:bg-accent-hover active:scale-95 active:bg-accent-press ${className}`}
-      style={{ width: size, height: size }}
+      className={cx("ow-press flex shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-float hover:bg-accent-hover active:bg-accent-press", box, className)}
     >
-      {playing ? <PauseIcon size={size * 0.43} /> : <PlayIcon size={size * 0.43} />}
+      {playing ? <PauseIcon size={glyph} /> : <PlayIcon size={glyph} />}
     </button>
   );
 }
@@ -37,16 +41,21 @@ export function IconButton({
   label,
   onClick,
   active,
-  className = "",
+  large,
+  className,
   children,
   disabled,
+  dot = true,
 }: {
   label: string;
   onClick?: (e: React.MouseEvent) => void;
   active?: boolean;
+  large?: boolean;
   className?: string;
   children: React.ReactNode;
   disabled?: boolean;
+  /** The dot under an active toggle. Off where the icon itself shows the state, like a filled heart. */
+  dot?: boolean;
 }) {
   return (
     <button
@@ -58,12 +67,15 @@ export function IconButton({
         e.stopPropagation();
         onClick?.(e);
       }}
-      className={`relative inline-flex items-center justify-center rounded-full transition disabled:opacity-40 ${
-        active ? "text-accent hover:text-accent-hover" : "text-subdued hover:text-white"
-      } ${className}`}
+      className={cx(
+        "ow-tap relative inline-flex shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40",
+        large ? "h-12 min-w-12" : "h-8 min-w-8 px-1.5",
+        active ? "text-accent" : "text-subdued hover:text-essential",
+        className,
+      )}
     >
       {children}
-      {active && <span className="absolute -bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-accent" />}
+      {active && dot && <span aria-hidden className={cx("absolute left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-accent", large ? "bottom-1" : "bottom-0")} />}
     </button>
   );
 }

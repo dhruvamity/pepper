@@ -3,6 +3,9 @@
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import useSWR from "swr";
+import { Button } from "@/components/kit/button";
+import { mix } from "@/components/kit/color";
+import { Plate } from "@/components/kit/plate";
 import { CollectionTopBar, EmptyState, PageSkeleton } from "@/components/ui/collection";
 import { Section } from "@/components/ui/cards";
 import { Cover } from "@/components/ui/cover";
@@ -14,7 +17,7 @@ import { artistImage, useCatalog, usePopularity } from "@/lib/client/catalog";
 import { useLibraryActions } from "@/lib/client/me";
 import { useCollectionPlayback } from "@/lib/client/player/hooks";
 import { usePlayer } from "@/lib/client/player/store";
-import { formatCount, shade } from "@/lib/util";
+import { formatCount, glowHue } from "@/lib/util";
 
 export function ArtistView() {
   const { id } = useParams<{ id: string }>();
@@ -31,7 +34,8 @@ export function ArtistView() {
   if (!catalog && isLoading) return <PageSkeleton />;
   if (!artist) return <EmptyState title="Artist not found" />;
   const img = artistImage(artist);
-  const color = img?.color ?? "#535353";
+  const color = img?.color ?? "";
+  const hue = glowHue(color);
   const albums = artist.albumIds.map((a) => catalog!.albums.get(a)!).filter(Boolean);
   const appears = artist.appearsOn.map((a) => catalog!.albums.get(a)!).filter(Boolean);
   const related = (data?.related ?? []).map((a) => catalog!.artists.get(a)).filter(Boolean);
@@ -40,36 +44,34 @@ export function ArtistView() {
   return (
     <div>
       <CollectionTopBar title={artist.name} color={color} ctx={ctx} ids={all} />
-      <div className="relative -mt-14 h-[min(48vh,400px)] min-h-[280px] overflow-hidden sm:-mt-16">
+      {/* Full-bleed photo under a dark scrim, with white type whatever the picture is. */}
+      <div className="relative -mt-14 h-[min(52vh,430px)] min-h-[300px] overflow-hidden sm:-mt-16 sm:rounded-t-card">
         {artist.image ? (
-          <Cover image={artist.image} size="lg" eager className="absolute inset-0 h-full w-full" rounded="" kind="artist" />
+          <Cover image={artist.image} size="lg" eager className="absolute! inset-0 h-full w-full" rounded="" kind="artist" />
         ) : (
-          <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${color}, ${shade(color, 0.5)})` }}>
-            <Cover image={img} size="lg" eager className="absolute right-6 top-20 hidden h-56 w-56 shadow-cover sm:block" rounded="rounded-full" kind="artist" />
+          <div className="absolute inset-0" style={{ backgroundImage: `linear-gradient(180deg, ${mix(hue, 70, "var(--color-surface)")}, var(--color-surface))` }}>
+            <Cover image={img} size="lg" eager className="absolute! right-6 top-20 hidden h-56 w-56 shadow-cover sm:block" rounded="rounded-full" kind="artist" />
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/70" />
-        <div className="absolute inset-x-0 bottom-0 px-4 pb-5 sm:px-6 sm:pb-6">
-          <h1 className="text-balance text-5xl font-extrabold leading-none tracking-tight drop-shadow-lg sm:text-7xl lg:text-8xl">{artist.name}</h1>
-          <p className="mt-3 text-sm font-medium text-white/90 sm:text-base">
-            {data ? `${formatCount(data.monthlyPlays)} plays this month` : `${artist.trackIds.length} songs`}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/20 to-black/85" />
+        <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-4 pb-5 sm:px-6 sm:pb-6">
+          <h1 className="text-balance min-w-0 text-5xl font-semibold leading-none tracking-tight text-white drop-shadow-lg sm:text-7xl lg:text-8xl">{artist.name}</h1>
+          <p className="flex items-baseline gap-2 text-white">
+            <span className="num text-4xl sm:text-5xl">{formatCount(data ? data.monthlyPlays : artist.trackIds.length)}</span>
+            <span className="text-[13px] text-white/85">{data ? `${data.monthlyPlays === 1 ? "play" : "plays"} this month` : `${artist.trackIds.length === 1 ? "song" : "songs"}`}</span>
           </p>
         </div>
       </div>
-      <div style={{ background: `linear-gradient(180deg, ${shade(color, 0.6)} 0%, #121212 240px)` }}>
-        <div className="flex items-center gap-6 px-4 py-5 sm:px-6">
-          <PlayButton size={56} playing={pb.isPlaying} onClick={pb.toggle} />
-          <button
-            type="button"
-            onClick={() => toggleFollow(id)}
-            className={`rounded-full border px-4 py-1.5 text-sm font-bold transition hover:scale-105 ${following ? "border-white text-white" : "border-white/50 text-white hover:border-white"}`}
-          >
+      <div style={{ backgroundImage: `linear-gradient(180deg, ${mix(hue, 14)} 0%, transparent 240px)` }}>
+        <div className="flex items-center gap-4 px-4 py-5 sm:px-6">
+          <PlayButton playing={pb.isPlaying} onClick={pb.toggle} label={pb.isPlaying ? "Pause" : `Play ${artist.name}`} />
+          <Button variant={following ? "neutral" : "ghost"} aria-pressed={following} onClick={() => toggleFollow(id)}>
             {following ? "Following" : "Follow"}
-          </button>
+          </Button>
         </div>
 
         <section className="px-2 sm:px-4">
-          <h2 className="px-2 pb-3 text-2xl font-bold sm:px-2">Popular</h2>
+          <h2 className="px-2 pb-3 text-[22px] font-semibold tracking-tight sm:text-2xl">Popular</h2>
           {(showAll ? popular : popular.slice(0, 5)).map((tid, i) => {
             const t = catalog!.byId.get(tid)!;
             return (
@@ -90,9 +92,9 @@ export function ArtistView() {
             );
           })}
           {popular.length > 5 && (
-            <button type="button" onClick={() => setShowAll(!showAll)} className="px-4 py-3 text-sm font-bold text-subdued hover:text-white">
+            <Button size="sm" onClick={() => setShowAll(!showAll)} className="mx-2 mt-2">
               {showAll ? "Show less" : "See more"}
-            </button>
+            </Button>
           )}
         </section>
 
@@ -118,9 +120,11 @@ export function ArtistView() {
           </Section>
         )}
         {artist.bio && (
-          <section className="mt-8 px-4 sm:px-6">
-            <h2 className="mb-3 text-2xl font-bold">About</h2>
-            <p className="max-w-3xl whitespace-pre-line text-subdued">{artist.bio}</p>
+          <section className="mt-8 px-2 sm:px-4">
+            <Plate className="p-5">
+              <h2 className="eyebrow mb-3 font-sans">About</h2>
+              <p className="max-w-3xl whitespace-pre-line text-sm leading-relaxed text-subdued">{artist.bio}</p>
+            </Plate>
           </section>
         )}
       </div>

@@ -72,7 +72,10 @@ export class S3Provider implements StorageProvider {
       return { size: Number(r.ContentLength ?? 0), contentType: r.ContentType };
     } catch (err) {
       const status = (err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
-      if (status === 404 || status === 403 || (err as Error).name === "NotFound") return null;
+      const code = (err as { Code?: string; code?: string }).Code ?? (err as { code?: string }).code;
+      // AccessDenied is a storage outage/permission problem, not evidence that the object is
+      // absent. Treating 403 as null hid disabled B2 accounts and could trigger duplicate uploads.
+      if (status === 404 || code === "NoSuchKey" || (err as Error).name === "NotFound") return null;
       throw err;
     }
   }

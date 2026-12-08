@@ -1,3 +1,4 @@
+import { getBrainFmCatalogSnapshot } from "@/lib/salt/brainfm";
 import { requireUser } from "@/lib/server/auth";
 import { repo } from "@/lib/server/db";
 import { route } from "@/lib/server/http";
@@ -9,6 +10,11 @@ import type { CatalogSnapshot } from "@/lib/types";
  */
 export const GET = route(async (req) => {
   await requireUser(req);
+  const url = new URL(req.url);
+  const mode = url.searchParams.get("mode");
+  if (mode === "salt") {
+    return Response.json(getBrainFmCatalogSnapshot(), { headers: { "Cache-Control": "private, no-cache" } });
+  }
   const db = await repo();
   const catalog = await db.getCatalog();
   const etag = `"c2-${catalog.version}-${catalog.tracks.length}"`;

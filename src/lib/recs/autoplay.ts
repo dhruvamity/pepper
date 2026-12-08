@@ -16,8 +16,9 @@
  */
 import { languageSimilarity } from "../metadata/language";
 import type { RecItem } from "../types";
-import { buildIndex, recommend, type RecData } from "./engine";
+import { buildIndex, isKnown, recommend, type RecData } from "./engine";
 import { audioSimilarity, contentSimilarity, redundancy, type TrackVec } from "./similarity";
+import { isTuned, tuneFactor, type Tune } from "./tune";
 
 export interface AutoplayOptions {
   /** Songs the listener let play this session, most recent first. */
@@ -29,6 +30,8 @@ export interface AutoplayOptions {
   /** Already played or queued. */
   exclude: Iterable<string>;
   limit: number;
+  /** The listener's "tune this mix" sliders. */
+  tune?: Tune;
 }
 
 /** The session's language, if the listener has mostly stuck to one. */
@@ -65,7 +68,8 @@ export function autoplay(data: RecData, o: AutoplayOptions): RecItem[] {
     mode: "radio",
     seeds: seeds.length ? seeds : undefined,
     exclude,
-    limit: Math.max(o.limit * 4, 40),
+    // A tuned session looks further down the ranking, so the sliders have something to choose from.
+    limit: isTuned(o.tune) ? Math.max(o.limit * 12, 300) : Math.max(o.limit * 4, 40),
     diversity: 1, // ranking only: ordering happens below
     maxPerArtist: 1000,
   });
@@ -88,6 +92,7 @@ export function autoplay(data: RecData, o: AutoplayOptions): RecItem[] {
     let keep = 1;
     for (const n of negatives) keep *= 1 - n.w * contentSimilarity(n.vec, vec);
     s *= 1 - 0.7 * (1 - keep);
+    s *= tuneFactor(vec.track, isKnown(data, item.id), o.tune);
     return { item, vec, s };
   });
   scored.sort((a, b) => b.s - a.s);
