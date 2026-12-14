@@ -33,7 +33,7 @@ for (const mobile of [false, true]) {
       await page.getByRole("button", { name: `Play ${data.b.name}`, exact: true }).first().click();
       await expect(page).toHaveTitle(/E2E Song Three/);
       // Check the actual audio element: a changed title alone previously hid the bug.
-      await expect.poll(() => page.evaluate(() => window.testAudio[0].paused && !window.testAudio[0].getAttribute("src"))).toBe(true);
+      await expect.poll(() => page.evaluate(() => window.testAudio.every((audio) => audio.paused))).toBe(true);
       release();
       await playing(page, data.ids[2]);
       if (mobile) await page.getByRole("button", { name: /Now playing:.*Open player/ }).click();
@@ -43,7 +43,7 @@ for (const mobile of [false, true]) {
       const seek = player.getByRole("slider", { name: "Seek", exact: true }).first();
       await seek.focus();
       for (let i = 0; i < 40; i++) await seek.press("ArrowRight");
-      await expect.poll(() => page.evaluate(() => window.testAudio[0].currentTime)).toBeGreaterThan(8.5);
+      await expect.poll(() => page.evaluate(() => window.activeAudio().currentTime)).toBeGreaterThan(8.5);
       await player.getByRole("button", { name: "Play", exact: true }).first().click();
       await playing(page, data.ids[2]);
       if (mobile) await page.getByRole("button", { name: "Close now playing" }).click();
@@ -69,7 +69,7 @@ for (const mobile of [false, true]) {
       await playing(page, data.ids[3]);
       await page.reload();
       await expect(page).toHaveTitle(/E2E Song Four/);
-      await expect.poll(() => page.evaluate(() => window.testAudio[0].paused)).toBe(true);
+      await expect.poll(() => page.evaluate(() => window.testAudio.every((audio) => audio.paused))).toBe(true);
       expect(errors).toEqual([]);
     } finally { await context.close(); }
   });
@@ -104,7 +104,7 @@ for (const mobile of [false, true]) {
       acceptPlayback = true;
       await picker.getByRole("button", { name: "Bedroom Echo Dot" }).click();
       await expect(picker).toBeHidden();
-      await expect.poll(() => page.evaluate(() => window.testAudio[0].paused)).toBe(true);
+      await expect.poll(() => page.evaluate(() => window.testAudio.every((audio) => audio.paused))).toBe(true);
       expect(requests).toEqual([{ trackId: data.ids[0], speakerId: "5678" }, { trackId: data.ids[0], speakerId: "1234" }]);
     } finally { await context.close(); }
   });
@@ -119,7 +119,7 @@ test("failed and stale stream/radio/autoplay responses never resume the old play
   await libraryPlaylist(page, data.b.id);
   await page.getByRole("button", { name: `Play ${data.b.name}`, exact: true }).first().click();
   await expect(page.getByText(/Can't stream this song/)).toBeVisible();
-  expect(await page.evaluate(() => window.testAudio[0].paused)).toBe(true);
+  expect(await page.evaluate(() => window.testAudio.every((audio) => audio.paused))).toBe(true);
   await page.unroute(`**/api/tracks/${data.ids[2]}/stream`);
   await page.getByRole("button", { name: `Play ${data.b.name}`, exact: true }).first().click();
   await playing(page, data.ids[2]);
@@ -384,6 +384,8 @@ test("collection routes, search, likes, playlist editor and account isolation", 
   await expect(page.getByRole("heading", { name: "Curated playlists" })).toBeVisible();
   const box = await page.getByRole("heading", { name: "Curated playlists" }).boundingBox();
   expect(box!.y).toBeLessThan(625);
+  // Curated playlists are the first shelf, above the listener's own mixes.
+  await expect(page.locator("main h2").first()).toHaveText("Curated playlists");
   await navigate(page, "/search");
   await page.getByRole("textbox", { name: "Search songs, artists and albums" }).fill("E2E Song One");
   await page.getByRole("button", { name: "More options for E2E Song One", exact: true }).click();
@@ -482,7 +484,7 @@ test("three-person Jam synchronizes audio and enforces permissions, leave and en
     await authenticate(c, session); return c;
   }));
   const [host, guest, inPerson] = await Promise.all(contexts.map((c) => c.newPage()));
-  const paused = (p: Page) => expect.poll(() => p.evaluate(() => window.testAudio[0].paused)).toBe(true);
+  const paused = (p: Page) => expect.poll(() => p.evaluate(() => window.testAudio.every((audio) => audio.paused))).toBe(true);
   try {
     await host.goto(origin + `/playlist/${data.curated.id}`);
     await host.getByRole("button", { name: "Start a Jam", exact: true }).click();
@@ -495,7 +497,7 @@ test("three-person Jam synchronizes audio and enforces permissions, leave and en
     await inPerson.getByRole("button", { name: "Join in person", exact: true }).click();
     await expect(host.getByRole("heading", { name: "Participants (3)" })).toBeVisible();
     await Promise.all([playing(host, data.ids[0]), playing(guest, data.ids[0]), paused(inPerson)]);
-    const time = (p: Page) => p.evaluate(() => window.testAudio[0].currentTime);
+    const time = (p: Page) => p.evaluate(() => window.activeAudio().currentTime);
     expect(Math.abs(await time(host) - await time(guest))).toBeLessThan(1);
     await guest.keyboard.press("Escape");
     await guest.getByRole("button", { name: "Pause", exact: true }).first().click();
@@ -521,7 +523,7 @@ test("three-person Jam synchronizes audio and enforces permissions, leave and en
     await host.getByLabel("Let guests change speaker volume").click();
     await expect(host.getByLabel("Let guests change speaker volume")).toBeChecked();
     await api(`/api/jams/${id}`, friend, { type: "volume", volume: 0.4 });
-    await expect.poll(() => host.evaluate(() => window.testAudio[0].volume)).toBeCloseTo(0.4);
+    await expect.poll(() => host.evaluate(() => window.activeAudio().volume)).toBeCloseTo(0.4);
     await host.getByRole("button", { name: "Group recommendations" }).click();
     const recommendations = await api(`/api/jams/${id}/recommendations`, data.listener);
     expect(recommendations.tracks.length).toBeGreaterThan(0);

@@ -15,6 +15,7 @@ import { IconButton } from "../ui/play-button";
 import { ArtistLinks } from "../ui/track-row";
 import { useAlexaPlayback } from "./alexa-playback";
 import { SeekBar, TransportControls } from "./controls";
+import { PopOutButton } from "./pop-out";
 
 /** Desktop player: a floating dock over the bottom of the page. */
 export function PlayerBar() {
@@ -85,6 +86,7 @@ export function PlayerBar() {
           <IconButton label="Lyrics & now playing" active={view === "now"} onClick={() => st().setView(view === "now" ? "none" : "now")} disabled={!t}>
             <LyricsIcon size={18} />
           </IconButton>
+          <PopOutButton track={t} />
           <IconButton label="Playback settings" active={sleeping} onClick={() => useUI.getState().setPlaybackSettingsOpen(true)}>
             <SettingsIcon size={18} />
           </IconButton>

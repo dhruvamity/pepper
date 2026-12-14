@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { usePlaylistActions } from "@/lib/client/me";
 import { toast } from "@/lib/client/toast";
 import { useCatalog } from "@/lib/client/catalog";
+import { useCloseRequest } from "@/lib/client/close-request";
 import { setJamOpen, useJam } from "@/lib/client/jam";
 import { queueTrackIds, upcomingFromContext, usePlayer, type UpcomingItem } from "@/lib/client/player/store";
 import type { CatalogTrack } from "@/lib/types";
@@ -72,6 +73,7 @@ export function QueuePanel() {
     if (drag.current) cancelAnimationFrame(drag.current.frame);
     drag.current = null;
   }, [view]);
+  useCloseRequest(view === "queue", () => usePlayer.getState().setView("none"));
   if (view !== "queue") return null;
 
   const st = usePlayer.getState;

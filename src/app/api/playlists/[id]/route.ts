@@ -2,6 +2,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/server/auth";
 import { repo } from "@/lib/server/db";
 import { HttpError, json, readJson, route } from "@/lib/server/http";
+import { presentPlaylist } from "@/lib/playlist-names";
 import { playlistIsLinkable } from "@/lib/playlists";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -33,7 +34,7 @@ async function load(req: Request, ctx: Ctx, mustEdit: boolean) {
 
 export const GET = route<Ctx>(async (req, ctx) => {
   const { p } = await load(req, ctx, false);
-  return json({ playlist: p });
+  return json({ playlist: presentPlaylist(p) });
 });
 
 export const PATCH = route<Ctx>(async (req, ctx) => {
@@ -68,7 +69,7 @@ export const PATCH = route<Ctx>(async (req, ctx) => {
       trackIds: ids, updatedAt: at, revision: (current.revision ?? 0) + 1,
       history: changes.length ? [...(current.history ?? []), { at, actorUid: u.uid, actorName: u.name, action: changes.join(" · ") }].slice(-50) : current.history };
   });
-  return json({ playlist: next });
+  return json({ playlist: presentPlaylist(next) });
 });
 
 export const DELETE = route<Ctx>(async (req, ctx) => {

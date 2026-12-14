@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useCloseRequest } from "@/lib/client/close-request";
 import { mix } from "../kit/color";
 import { cx } from "../kit/cx";
 import { Plate } from "../kit/plate";
 
 const EXIT_MS = 240;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
-/** Open sheets, newest last: only the top one answers Escape and traps Tab. */
+/** Open sheets, newest last: only the top one traps Tab. */
 const stack: object[] = [];
 
 interface SheetProps {
@@ -44,10 +45,7 @@ export function Sheet({ open, onClose, children, label, wide }: SheetProps) {
 
 function SheetLayer({ leaving, onClose, children, label, wide }: Omit<SheetProps, "open"> & { leaving: boolean }) {
   const panel = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  useEffect(() => {
-    close.current = onClose;
-  });
+  useCloseRequest(!leaving, onClose);
 
   useEffect(() => {
     if (leaving) return;
@@ -58,7 +56,6 @@ function SheetLayer({ leaving, onClose, children, label, wide }: Omit<SheetProps
     if (node && !node.contains(document.activeElement)) node.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (stack.at(-1) !== token || !node) return;
-      if (e.key === "Escape") close.current();
       if (e.key !== "Tab") return;
       const items = [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
       if (!items.length) return e.preventDefault();

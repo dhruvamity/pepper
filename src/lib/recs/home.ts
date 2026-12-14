@@ -187,13 +187,13 @@ export function buildHome({ data, userName, savedPlaylists }: HomeInput): HomeSe
     if (position >= 20) shared.splice(19, 0, ...shared.splice(position, 1));
   }
 
+  if (shared.length) sections.push({ id: "shared-playlists", title: "Curated playlists", kind: "playlists", items: shared.slice(0, 20).map((p) => p.id) });
+
   if (mixes.length) {
     sections.push({ id: "mixes", title: `Made for ${userName.split(" ")[0]}`, kind: "mixes", items: mixes });
   }
 
   if (recent.length) sections.push({ id: "recent", title: "Recently played", kind: "tracks", items: recent.slice(0, 15) });
-
-  if (shared.length) sections.push({ id: "shared-playlists", title: "Curated playlists", kind: "playlists", items: shared.slice(0, 20).map((p) => p.id) });
 
   const discover = recommend(homeData, { mode: "discover", limit: 20 });
   if (discover.length) {

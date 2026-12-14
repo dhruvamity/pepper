@@ -160,9 +160,8 @@ export default function HomePage() {
         })
       : [];
   const shelves = sections.filter((s) => s.kind !== "shortcuts");
-  // Announcements follow the curated playlists (or the first shelves), so music stays above the fold.
-  const curatedAt = shelves.findIndex((s) => s.id === "shared-playlists");
-  const promoAfter = curatedAt >= 0 ? curatedAt : Math.min(1, shelves.length - 1);
+  // Announcements follow the first two shelves (curated playlists, then mixes), so music stays on top.
+  const promoAfter = Math.min(1, shelves.length - 1);
   // The greeting plate glows in the colour of whatever was played last.
   const hue = isSalt ? "var(--color-accent)" : glowHue(catalog?.byId.get(recentIds[0])?.cover?.color);
 

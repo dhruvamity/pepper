@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { presentPlaylist } from "@/lib/playlist-names";
 import { requireUser } from "@/lib/server/auth";
 import { repo } from "@/lib/server/db";
 import { json, readJson, route } from "@/lib/server/http";
@@ -14,7 +15,7 @@ const body = z.object({
 export const GET = route(async (req) => {
   const u = await requireUser(req);
   const db = await repo();
-  return json({ playlists: await db.listPlaylists(u.uid) });
+  return json({ playlists: (await db.listPlaylists(u.uid)).map(presentPlaylist) });
 });
 
 export const POST = route(async (req) => {

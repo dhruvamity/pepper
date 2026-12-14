@@ -7,6 +7,7 @@ import { HttpError, json, readJson, route } from "@/lib/server/http";
 import { choosePlacement, provider, providers } from "@/lib/server/storage";
 import type { ImageSet } from "@/lib/types";
 import { toMediaRef } from "@/lib/util";
+import { presentPlaylist } from "@/lib/playlist-names";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -95,5 +96,5 @@ export const PATCH = route<Ctx>(async (req, ctx) => {
     return { ...rest, ...(image ? { cover: image } : {}), updatedAt: at, revision: (current.revision ?? 0) + 1,
       history: [...(current.history ?? []), { at, actorUid: u.uid, actorName: u.name, action: image ? "Changed the cover" : "Removed the cover" }].slice(-50) };
   });
-  return json({ playlist: next });
+  return json({ playlist: presentPlaylist(next) });
 });

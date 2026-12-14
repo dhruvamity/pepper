@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import { canSetVolume } from "@/lib/client/player/media-session";
 import { usePlayer } from "@/lib/client/player/store";
 import { useUI } from "@/lib/client/ui";
 import { useAppMode } from "@/lib/client/mode";
@@ -9,6 +10,7 @@ import { Segmented } from "../kit/segmented";
 import { ShrinkTimer } from "../kit/widgets/shrink-timer";
 import { Sheet } from "../ui/sheet";
 
+const noChange = () => () => {};
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2].map((rate) => ({ value: String(rate), label: `${rate}×` }));
 const SLEEP = [5, 15, 25, 30, 45, 60] as const;
 
@@ -50,6 +52,7 @@ export function PlaybackSettingsSheet() {
   const sleepFinished = usePlayer((s) => s.sleepFinished);
   const salt = useAppMode((s) => s.mode === "salt");
   const remaining = useSleepRemaining();
+  const blends = useSyncExternalStore(noChange, canSetVolume, () => true);
   const st = usePlayer.getState;
   return (
     <Sheet open={open} onClose={() => setOpen(false)} label="Playback settings">
@@ -61,8 +64,8 @@ export function PlaybackSettingsSheet() {
             <span className="text-[15px] font-medium">Crossfade</span>
             <span className="meta text-xs text-subdued">{crossfade} s</span>
           </div>
-          <div className="text-xs text-subdued">{crossfade ? `${crossfade} s overlap between songs` : "Off: songs hand over without a gap"}</div>
-          <input type="range" aria-label="Crossfade seconds" min={0} max={12} step={1} value={crossfade} onChange={(e) => st().setCrossfade(e.target.valueAsNumber)} className="range always-thumb mt-2" style={{ "--pct": `${(crossfade / 12) * 100}%` } as React.CSSProperties} />
+          <div className="text-xs text-subdued">{!blends ? "Not available here: this device doesn't let websites set the volume" : crossfade ? `${crossfade} s overlap between songs` : "Off: songs hand over without a gap"}</div>
+          <input type="range" aria-label="Crossfade seconds" min={0} max={12} step={1} disabled={!blends} value={crossfade} onChange={(e) => st().setCrossfade(e.target.valueAsNumber)} className="range always-thumb mt-2" style={{ "--pct": `${(crossfade / 12) * 100}%` } as React.CSSProperties} />
         </div>
         <SwitchRow title="Normalise volume" body="Even out loud and quiet songs (uses each song's analysed loudness)" checked={normalize} onChange={(on) => st().setNormalize(on)} />
         <div className="px-5 py-3">

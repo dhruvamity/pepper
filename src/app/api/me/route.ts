@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/server/auth";
 import { activityPrivacy } from "@/lib/activity";
 import { repo } from "@/lib/server/db";
 import { json, route } from "@/lib/server/http";
+import { presentPlaylist } from "@/lib/playlist-names";
 import { playlistIsLinkable } from "@/lib/playlists";
 import type { UserProfile } from "@/lib/types";
 
@@ -32,7 +33,7 @@ async function sync(req: Request) {
   const own = new Set(playlists.map((p) => p.id));
   const savedIds = Object.keys(library.playlists ?? {}).filter((id) => !own.has(id));
   const savedPlaylists = savedIds.length ? (await db.getPlaylists(savedIds)).filter((p) => !p.shared && playlistIsLinkable(p)) : [];
-  return json({ user: { ...profile, ...activityPrivacy(existing), isAdmin: u.isAdmin }, library, playlists, savedPlaylists });
+  return json({ user: { ...profile, ...activityPrivacy(existing), isAdmin: u.isAdmin }, library, playlists: playlists.map(presentPlaylist), savedPlaylists });
 }
 
 export const GET = route(sync);

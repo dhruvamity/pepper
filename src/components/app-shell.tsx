@@ -22,6 +22,7 @@ import { PlaybackSettingsSheet, ShortcutsSheet } from "./player/playback-setting
 import { MiniPlayer } from "./player/mini-player";
 import { NowPlaying } from "./player/now-playing";
 import { PlayerBar } from "./player/player-bar";
+import { PopOutPlayer } from "./player/pop-out";
 import { QueuePanel } from "./player/queue-panel";
 import { QuickSearch } from "./search/quick-search";
 import { AddToPlaylistSheet } from "./ui/sheets/add-to-playlist";
@@ -130,6 +131,7 @@ function SignedIn({ children, bare, path }: { children: React.ReactNode; bare: b
         <Notifications />
         <Toaster />
         <PlayerEngine />
+        <PopOutPlayer />
         <ListeningActivityPublisher />
         <JamPanel />
       </div>
