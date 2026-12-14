@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import type { ImageSet } from "@/lib/types";
 import { mediaUrl } from "@/lib/util";
+import { presentPlaylist } from "@/lib/playlist-names";
 import { playlistIsLinkable } from "@/lib/playlists";
 import { repo } from "./db";
 
@@ -93,5 +94,5 @@ export async function playlistPreview(id: string): Promise<Metadata> {
     image = p.trackIds.map((tid) => catalog?.tracks.find((t) => t.id === tid)?.cover).find(Boolean);
   }
   const by = p.shared ? "" : ` · by ${p.ownerName}`;
-  return previewMetadata({ title: p.name, description: `Playlist${by} · ${p.trackIds.length} song${p.trackIds.length === 1 ? "" : "s"}${p.description ? ` · ${p.description}` : ""}`, path: `/playlist/${id}`, image, type: "music.playlist" });
+  return previewMetadata({ title: presentPlaylist(p).name, description: `Playlist${by} · ${p.trackIds.length} song${p.trackIds.length === 1 ? "" : "s"}${p.description ? ` · ${p.description}` : ""}`, path: `/playlist/${id}`, image, type: "music.playlist" });
 }

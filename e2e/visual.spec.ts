@@ -261,7 +261,7 @@ for (const theme of THEMES) {
 
       await page.goto(origin + content.collection.path);
       await page.getByRole("button", { name: `Play ${content.collection.name}`, exact: true }).first().click();
-      await expect.poll(() => page.evaluate(() => window.testAudio?.[0]?.currentTime ?? 0)).toBeGreaterThan(0.4);
+      await expect.poll(() => page.evaluate(() => window.testAudio?.length ? window.activeAudio().currentTime : 0)).toBeGreaterThan(0.4);
       await page.getByRole("button", { name: "Pause", exact: true }).first().click();
       await capture(page, theme, size, "playing");
       await page.getByRole("button", { name: /^More options for / }).nth(1).click();

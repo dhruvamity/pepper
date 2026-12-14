@@ -3,10 +3,11 @@
 import { jamButtonLabel, setJamOpen, useJam } from "@/lib/client/jam";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import useSWR from "swr";
 import { fetcher } from "@/lib/client/api";
 import { artistImage, useCatalog } from "@/lib/client/catalog";
+import { useCloseRequest } from "@/lib/client/close-request";
 import { useLibraryActions } from "@/lib/client/me";
 import { shareLink } from "@/lib/client/player/radio";
 import { upcomingFromContext, usePlayer } from "@/lib/client/player/store";
@@ -24,6 +25,7 @@ import { ArtistLinks } from "../ui/track-row";
 import { useAlexaPlayback } from "./alexa-playback";
 import { Marquee, SeekBar, TransportControls } from "./controls";
 import { LyricsView, useLyrics } from "./lyrics";
+import { PopOutButton } from "./pop-out";
 
 const CONTEXT_LABEL: Record<string, string> = {
   album: "Playing from album",
@@ -68,12 +70,7 @@ export function NowPlaying() {
   const { data: full } = useLyrics(id, open);
   const mainArtist = t ? catalog?.artists.get(t.artists[0].id) : undefined;
   const { data: artistStats } = useSWR<{ monthlyPlays: number }>(open && mainArtist ? `/api/artists/${mainArtist.id}` : null, fetcher);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && usePlayer.getState().setView("none");
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  useCloseRequest(open, () => usePlayer.getState().setView("none"));
 
   if (!open || !t) return null;
   const hue = glowHue(t.cover?.color);
@@ -171,6 +168,7 @@ export function NowPlaying() {
               <IconButton large label={jam} active={jam !== "Jam"} onClick={() => setJamOpen(true)}>
                 <UsersIcon size={20} />
               </IconButton>
+              <PopOutButton track={t} size={20} large />
               <IconButton large label="Queue" onClick={() => usePlayer.getState().setView("queue")}>
                 <QueueIcon size={22} />
               </IconButton>

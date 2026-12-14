@@ -83,15 +83,19 @@ export async function authenticate(context: BrowserContext, session: Session) {
     localStorage.setItem("pepper.demo", JSON.stringify(session));
     const NativeAudio = window.Audio;
     window.testAudio = [];
+    // Songs alternate between two elements: the one asked to play last is the current one.
+    window.activeAudio = () => window.testAudio.reduce((a, b) => ((b.lastPlay ?? 0) > (a.lastPlay ?? 0) ? b : a));
     window.Audio = new Proxy(NativeAudio, { construct(target, args) {
-      const audio = new target(...args); window.testAudio.push(audio); return audio;
+      const audio: Window["testAudio"][number] = new target(...args); window.testAudio.push(audio);
+      const play = audio.play; audio.play = () => { audio.lastPlay = performance.now(); return play.call(audio); };
+      return audio;
     } });
   }, session);
 }
-declare global { interface Window { testAudio: HTMLAudioElement[] } }
+declare global { interface Window { testAudio: (HTMLAudioElement & { lastPlay?: number })[]; activeAudio(): HTMLAudioElement } }
 export async function playing(page: Page, id: string) {
   await expect.poll(() => page.evaluate(() => {
-    const audio = window.testAudio?.[0];
+    const audio = window.testAudio?.length ? window.activeAudio() : undefined;
     return audio && !audio.paused && audio.currentTime > 0 ? audio.src : "";
   })).toContain(id);
 }

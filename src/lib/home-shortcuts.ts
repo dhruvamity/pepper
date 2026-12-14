@@ -31,7 +31,8 @@ export function homeShortcuts(input: ShortcutInput): Shortcut[] {
     ],
     (s) => `${s.type}:${s.id}`,
   );
-  if (list.length >= MIN) return list.slice(0, MAX);
+  // Two columns on phones: an even count leaves no tile alone in the last row.
+  if (list.length >= MIN) return list.slice(0, Math.min(MAX, list.length - (list.length % 2)));
   const filler = of("album", input.newestAlbumIds.filter((id) => !input.recentAlbumIds.includes(id)), MIN - list.length);
   return [...list, ...filler];
 }

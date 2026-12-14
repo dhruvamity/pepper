@@ -49,6 +49,7 @@ import {
   MusicNoteIcon as PhMusicNote,
   PauseIcon as PhPause,
   PencilSimpleIcon as PhPencil,
+  PictureInPictureIcon as PhPip,
   PlanetIcon as PhPlanet,
   PlayIcon as PhPlay,
   PlusCircleIcon as PhPlusCircle,
@@ -161,6 +162,7 @@ export const MinusIcon = make(PhMinus, "bold");
 export const MoonIcon = make(PhMoon, "fill");
 export const MoreIcon = make(PhDots, "bold");
 export const MusicNoteIcon = make(PhMusicNote);
+export const PopOutIcon = make(PhPip);
 export const PlusCircleIcon = make(PhPlusCircle);
 export const PlusIcon = make(PhPlus);
 export const PulseIcon = make(PhPulse, "bold");

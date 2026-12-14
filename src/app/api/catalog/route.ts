@@ -1,4 +1,5 @@
 import { getBrainFmCatalogSnapshot } from "@/lib/salt/brainfm";
+import { presentPlaylist } from "@/lib/playlist-names";
 import { requireUser } from "@/lib/server/auth";
 import { repo } from "@/lib/server/db";
 import { route } from "@/lib/server/http";
@@ -17,7 +18,7 @@ export const GET = route(async (req) => {
   }
   const db = await repo();
   const catalog = await db.getCatalog();
-  const etag = `"c2-${catalog.version}-${catalog.tracks.length}"`;
+  const etag = `"c3-${catalog.version}-${catalog.tracks.length}"`;
   if (req.headers.get("if-none-match") === etag) {
     return new Response(null, { status: 304, headers: { ETag: etag, "Cache-Control": "private, no-cache" } });
   }
@@ -28,5 +29,6 @@ export const GET = route(async (req) => {
     void _related;
     artists[id] = rest;
   }
-  return Response.json({ ...catalog, artists }, { headers: { ETag: etag, "Cache-Control": "private, no-cache" } });
+  const playlists = catalog.playlists?.map(presentPlaylist);
+  return Response.json({ ...catalog, artists, playlists }, { headers: { ETag: etag, "Cache-Control": "private, no-cache" } });
 });
